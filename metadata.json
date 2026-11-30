@@ -1,0 +1,6 @@
+{
+  "name": "Event Horizon Portfolio",
+  "description": "An interactive 3D cosmic portfolio featuring a central black hole, five orbiting professional planets, astronaut exploration, and a Firebase-powered admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

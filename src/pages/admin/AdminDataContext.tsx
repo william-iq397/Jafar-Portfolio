@@ -1,0 +1,156 @@
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { DEFAULT_DEMO_BUNDLE } from '../../data/demoData';
+import { fetchAdminPortfolioBundle } from '../../services/firestoreService';
+import type { PortfolioBundle } from '../../types/portfolio';
+import { usePortfolio } from '../../context/PortfolioContext';
+
+export interface ToastMessage {
+  id: string;
+  type: 'success' | 'error' | 'info';
+  text: string;
+}
+
+interface ConfirmDialogState {
+  open: boolean;
+  title: string;
+  message: string;
+  confirmLabel: string;
+  onConfirm: () => Promise<void> | void;
+}
+
+interface AdminDataContextValue {
+  bundle: PortfolioBundle;
+  loading: boolean;
+  refreshAdminData: () => Promise<void>;
+  showToast: (text: string, type?: 'success' | 'error' | 'info') => void;
+  requestConfirm: (opts: Omit<ConfirmDialogState, 'open'>) => void;
+}
+
+const AdminDataContext = createContext<AdminDataContextValue | undefined>(undefined);
+
+export function AdminDataProvider({ children }: { children: React.ReactNode }) {
+  const { refreshPortfolio } = usePortfolio();
+  const [bundle, setBundle] = useState<PortfolioBundle>(DEFAULT_DEMO_BUNDLE);
+  const [loading, setLoading] = useState(true);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [confirmState, setConfirmState] = useState<ConfirmDialogState | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+
+  const showToast = useCallback((text: string, type: 'success' | 'error' | 'info' = 'success') => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setToasts((prev) => [...prev, { id, type, text }]);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 4200);
+  }, []);
+
+  const refreshAdminData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await fetchAdminPortfolioBundle();
+      setBundle(data);
+      await refreshPortfolio();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to load Firestore records.';
+      showToast(msg, 'error');
+    } finally {
+      setLoading(false);
+    }
+  }, [refreshPortfolio, showToast]);
+
+  useEffect(() => {
+    void refreshAdminData();
+  }, [refreshAdminData]);
+
+  const requestConfirm = useCallback((opts: Omit<ConfirmDialogState, 'open'>) => {
+    setConfirmState({ ...opts, open: true });
+  }, []);
+
+  const handleConfirm = async () => {
+    if (!confirmState) return;
+    setConfirmBusy(true);
+    try {
+      await confirmState.onConfirm();
+      setConfirmState(null);
+    } finally {
+      setConfirmBusy(false);
+    }
+  };
+
+  return (
+    <AdminDataContext.Provider
+      value={{
+        bundle,
+        loading,
+        refreshAdminData,
+        showToast,
+        requestConfirm,
+      }}
+    >
+      {children}
+
+      {/* Toast Stack */}
+      <div
+        aria-live="polite"
+        className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"
+      >
+        {toasts.map((toast) => (
+          <div
+            key={toast.id}
+            className={`pointer-events-auto rounded-xl border px-4 py-3 text-xs font-medium shadow-2xl ${
+              toast.type === 'error'
+                ? 'border-rose-500/40 bg-[#1a0d12] text-rose-100'
+                : toast.type === 'info'
+                ? 'border-amber-500/40 bg-[#17130b] text-amber-100'
+                : 'border-emerald-500/40 bg-[#0b1912] text-emerald-100'
+            }`}
+          >
+            {toast.text}
+          </div>
+        ))}
+      </div>
+
+      {/* Confirmation Modal */}
+      {confirmState?.open && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="max-w-md w-full rounded-2xl border border-zinc-800 bg-[#0d0f17] p-6 shadow-2xl">
+            <h2 className="font-display text-lg font-semibold text-white mb-2">
+              {confirmState.title}
+            </h2>
+            <p className="text-sm text-zinc-400 leading-relaxed mb-6">{confirmState.message}</p>
+            <div className="flex items-center justify-end gap-3">
+              <button
+                type="button"
+                disabled={confirmBusy}
+                onClick={() => setConfirmState(null)}
+                className="px-4 py-2 rounded-lg border border-zinc-700 text-xs font-medium text-zinc-300 hover:text-white"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={confirmBusy}
+                onClick={() => void handleConfirm()}
+                className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-medium text-white disabled:opacity-50"
+              >
+                {confirmBusy ? 'Processing...' : confirmState.confirmLabel}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </AdminDataContext.Provider>
+  );
+}
+
+export function useAdminData(): AdminDataContextValue {
+  const ctx = useContext(AdminDataContext);
+  if (!ctx) {
+    throw new Error('useAdminData must be used inside AdminDataProvider');
+  }
+  return ctx;
+}

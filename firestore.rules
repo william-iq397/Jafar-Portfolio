@@ -1,0 +1,409 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Verified email allowlist (zero DB reads; safe for list rules)
+    function isAdminToken() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['hsenmhmd1022@gmail.com', 'jafar@admin.com'];
+    }
+
+    // Full admin check (token allowlist OR admins/{uid} allowlist document)
+    function isAdmin() {
+      return isAdminToken()
+        || (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isStringBounded(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isStringListBounded(val, maxItems) {
+      return val is list
+        && val.size() <= maxItems
+        && (val.size() == 0 || val[0] is string);
+    }
+
+    function isValidHexColor(val) {
+      return val is string && val.size() <= 32 && val.matches('^#[0-9A-Fa-f]{6}$');
+    }
+
+    function hasValidCreateTimestamps(data) {
+      return data.createdAt == request.time && data.updatedAt == request.time;
+    }
+
+    function hasValidUpdateTimestamps(data, prev) {
+      return data.createdAt == prev.createdAt && data.updatedAt == request.time;
+    }
+
+    // Entity validation blueprints
+    function isValidGeneralSettings(data) {
+      return isStringBounded(data.ownerName, 1, 120)
+        && isStringBounded(data.initials, 1, 12)
+        && isStringBounded(data.headline, 1, 200)
+        && isStringBounded(data.introText, 0, 500)
+        && isStringBounded(data.bio, 0, 5000)
+        && isStringBounded(data.profileImageUrl, 0, 500)
+        && isStringBounded(data.location, 0, 120)
+        && (data.yearsExperience is number && data.yearsExperience >= 0 && data.yearsExperience <= 80)
+        && isStringBounded(data.availability, 0, 120)
+        && isStringBounded(data.email, 0, 160)
+        && isStringBounded(data.resumeUrl, 0, 500)
+        && (data.soundEnabledDefault is bool)
+        && isStringListBounded(data.interests, 20)
+        && (data.isDemo is bool);
+    }
+
+    function isValidPlanet(data) {
+      return isStringBounded(data.name, 1, 80)
+        && isStringBounded(data.jobTitle, 1, 120)
+        && isStringBounded(data.description, 0, 2000)
+        && isValidHexColor(data.color)
+        && isStringBounded(data.textureUrl, 0, 500)
+        && (data.orbitRadius is number && data.orbitRadius >= 4 && data.orbitRadius <= 100)
+        && (data.orbitSpeed is number && data.orbitSpeed >= 0 && data.orbitSpeed <= 5)
+        && (data.orbitAngle is number && data.orbitAngle >= 0 && data.orbitAngle <= 6.3)
+        && (data.size is number && data.size >= 0.3 && data.size <= 10)
+        && (data.hasRings is bool)
+        && (data.visible is bool)
+        && (data.order is number && data.order >= 0 && data.order <= 100)
+        && isStringListBounded(data.highlights, 15);
+    }
+
+    function isValidProject(data) {
+      return isStringBounded(data.title, 1, 140)
+        && isStringBounded(data.shortDescription, 1, 400)
+        && isStringBounded(data.detailedDescription, 0, 8000)
+        && isStringBounded(data.coverImageUrl, 0, 500)
+        && isStringListBounded(data.galleryUrls, 20)
+        && isStringBounded(data.videoUrl, 0, 500)
+        && isStringListBounded(data.technologies, 30)
+        && isStringBounded(data.category, 0, 80)
+        && isStringBounded(data.liveUrl, 0, 500)
+        && isStringBounded(data.githubUrl, 0, 500)
+        && isStringBounded(data.planetId, 1, 128)
+        && (data.featured is bool)
+        && (data.published is bool)
+        && (data.order is number && data.order >= 0 && data.order <= 1000);
+    }
+
+    function isValidExperience(data) {
+      return isStringBounded(data.jobTitle, 1, 120)
+        && isStringBounded(data.company, 1, 120)
+        && isStringBounded(data.employmentType, 0, 60)
+        && isStringBounded(data.location, 0, 120)
+        && isStringBounded(data.startDate, 1, 40)
+        && isStringBounded(data.endDate, 0, 40)
+        && (data.current is bool)
+        && isStringListBounded(data.responsibilities, 20)
+        && isStringListBounded(data.achievements, 20)
+        && isStringBounded(data.planetId, 1, 128)
+        && (data.order is number && data.order >= 0 && data.order <= 1000);
+    }
+
+    function isValidSkill(data) {
+      return isStringBounded(data.name, 1, 80)
+        && isStringBounded(data.category, 1, 80)
+        && (data.proficiency is number && data.proficiency >= 0 && data.proficiency <= 100)
+        && isStringBounded(data.icon, 0, 60)
+        && isStringBounded(data.planetId, 1, 128)
+        && (data.order is number && data.order >= 0 && data.order <= 1000);
+    }
+
+    function isValidEducation(data) {
+      return isStringBounded(data.institution, 1, 160)
+        && isStringBounded(data.degree, 1, 140)
+        && isStringBounded(data.fieldOfStudy, 0, 140)
+        && isStringBounded(data.startDate, 1, 40)
+        && isStringBounded(data.graduationDate, 0, 40)
+        && isStringBounded(data.description, 0, 2000)
+        && (data.order is number && data.order >= 0 && data.order <= 1000);
+    }
+
+    function isValidCertification(data) {
+      return isStringBounded(data.title, 1, 160)
+        && isStringBounded(data.issuingOrganization, 1, 140)
+        && isStringBounded(data.issueDate, 1, 40)
+        && isStringBounded(data.credentialUrl, 0, 500)
+        && isStringBounded(data.imageUrl, 0, 500)
+        && (data.order is number && data.order >= 0 && data.order <= 1000);
+    }
+
+    function isValidSocialLink(data) {
+      return isStringBounded(data.platform, 1, 60)
+        && isStringBounded(data.label, 1, 80)
+        && isStringBounded(data.url, 1, 500)
+        && (data.order is number && data.order >= 0 && data.order <= 1000);
+    }
+
+    function isValidAdminUser(data) {
+      return isStringBounded(data.email, 3, 160)
+        && data.role == 'admin';
+    }
+
+    // 1. Portfolio Settings singleton
+    match /settings/{settingId} {
+      allow get: if settingId == 'general';
+      allow list: if false;
+      allow create: if settingId == 'general'
+        && isAdmin()
+        && incoming().keys().hasAll([
+          'ownerName', 'initials', 'headline', 'introText', 'bio', 'profileImageUrl',
+          'location', 'yearsExperience', 'availability', 'email', 'resumeUrl',
+          'soundEnabledDefault', 'interests', 'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerName', 'initials', 'headline', 'introText', 'bio', 'profileImageUrl',
+          'location', 'yearsExperience', 'availability', 'email', 'resumeUrl',
+          'soundEnabledDefault', 'interests', 'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && isValidGeneralSettings(incoming())
+        && hasValidCreateTimestamps(incoming());
+      allow update: if settingId == 'general'
+        && isAdmin()
+        && isValidGeneralSettings(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'ownerName', 'initials', 'headline', 'introText', 'bio', 'profileImageUrl',
+          'location', 'yearsExperience', 'availability', 'email', 'resumeUrl',
+          'soundEnabledDefault', 'interests', 'isDemo', 'updatedAt'
+        ])
+        && hasValidUpdateTimestamps(incoming(), existing());
+      allow delete: if false;
+    }
+
+    // 2. Orbiting Planets
+    match /planets/{planetId} {
+      allow get: if isValidId(planetId) && (existing().visible == true || isAdmin());
+      allow list: if resource.data.visible == true || isAdminToken();
+      allow create: if isValidId(planetId)
+        && isAdmin()
+        && incoming().keys().hasAll([
+          'name', 'jobTitle', 'description', 'color', 'textureUrl',
+          'orbitRadius', 'orbitSpeed', 'orbitAngle', 'size', 'hasRings',
+          'visible', 'order', 'highlights', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'name', 'jobTitle', 'description', 'color', 'textureUrl',
+          'orbitRadius', 'orbitSpeed', 'orbitAngle', 'size', 'hasRings',
+          'visible', 'order', 'highlights', 'createdAt', 'updatedAt'
+        ])
+        && isValidPlanet(incoming())
+        && hasValidCreateTimestamps(incoming());
+      allow update: if isValidId(planetId)
+        && isAdmin()
+        && isValidPlanet(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'jobTitle', 'description', 'color', 'textureUrl',
+          'orbitRadius', 'orbitSpeed', 'orbitAngle', 'size', 'hasRings',
+          'visible', 'order', 'highlights', 'updatedAt'
+        ])
+        && hasValidUpdateTimestamps(incoming(), existing());
+      allow delete: if isValidId(planetId) && isAdmin();
+    }
+
+    // 3. Projects
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdminToken();
+      allow create: if isValidId(projectId)
+        && isAdmin()
+        && incoming().keys().hasAll([
+          'title', 'shortDescription', 'detailedDescription', 'coverImageUrl',
+          'galleryUrls', 'videoUrl', 'technologies', 'category', 'liveUrl',
+          'githubUrl', 'planetId', 'featured', 'published', 'order',
+          'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'title', 'shortDescription', 'detailedDescription', 'coverImageUrl',
+          'galleryUrls', 'videoUrl', 'technologies', 'category', 'liveUrl',
+          'githubUrl', 'planetId', 'featured', 'published', 'order',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidProject(incoming())
+        && hasValidCreateTimestamps(incoming());
+      allow update: if isValidId(projectId)
+        && isAdmin()
+        && isValidProject(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'shortDescription', 'detailedDescription', 'coverImageUrl',
+          'galleryUrls', 'videoUrl', 'technologies', 'category', 'liveUrl',
+          'githubUrl', 'planetId', 'featured', 'published', 'order', 'updatedAt'
+        ])
+        && hasValidUpdateTimestamps(incoming(), existing());
+      allow delete: if isValidId(projectId) && isAdmin();
+    }
+
+    // 4. Experience
+    match /experience/{experienceId} {
+      allow get: if isValidId(experienceId);
+      allow list: if resource.data.order >= 0;
+      allow create: if isValidId(experienceId)
+        && isAdmin()
+        && incoming().keys().hasAll([
+          'jobTitle', 'company', 'employmentType', 'location', 'startDate',
+          'endDate', 'current', 'responsibilities', 'achievements', 'planetId',
+          'order', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'jobTitle', 'company', 'employmentType', 'location', 'startDate',
+          'endDate', 'current', 'responsibilities', 'achievements', 'planetId',
+          'order', 'createdAt', 'updatedAt'
+        ])
+        && isValidExperience(incoming())
+        && hasValidCreateTimestamps(incoming());
+      allow update: if isValidId(experienceId)
+        && isAdmin()
+        && isValidExperience(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'jobTitle', 'company', 'employmentType', 'location', 'startDate',
+          'endDate', 'current', 'responsibilities', 'achievements', 'planetId',
+          'order', 'updatedAt'
+        ])
+        && hasValidUpdateTimestamps(incoming(), existing());
+      allow delete: if isValidId(experienceId) && isAdmin();
+    }
+
+    // 5. Skills
+    match /skills/{skillId} {
+      allow get: if isValidId(skillId);
+      allow list: if resource.data.order >= 0;
+      allow create: if isValidId(skillId)
+        && isAdmin()
+        && incoming().keys().hasAll([
+          'name', 'category', 'proficiency', 'icon', 'planetId',
+          'order', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'name', 'category', 'proficiency', 'icon', 'planetId',
+          'order', 'createdAt', 'updatedAt'
+        ])
+        && isValidSkill(incoming())
+        && hasValidCreateTimestamps(incoming());
+      allow update: if isValidId(skillId)
+        && isAdmin()
+        && isValidSkill(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'category', 'proficiency', 'icon', 'planetId',
+          'order', 'updatedAt'
+        ])
+        && hasValidUpdateTimestamps(incoming(), existing());
+      allow delete: if isValidId(skillId) && isAdmin();
+    }
+
+    // 6. Education
+    match /education/{educationId} {
+      allow get: if isValidId(educationId);
+      allow list: if resource.data.order >= 0;
+      allow create: if isValidId(educationId)
+        && isAdmin()
+        && incoming().keys().hasAll([
+          'institution', 'degree', 'fieldOfStudy', 'startDate',
+          'graduationDate', 'description', 'order', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'institution', 'degree', 'fieldOfStudy', 'startDate',
+          'graduationDate', 'description', 'order', 'createdAt', 'updatedAt'
+        ])
+        && isValidEducation(incoming())
+        && hasValidCreateTimestamps(incoming());
+      allow update: if isValidId(educationId)
+        && isAdmin()
+        && isValidEducation(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'institution', 'degree', 'fieldOfStudy', 'startDate',
+          'graduationDate', 'description', 'order', 'updatedAt'
+        ])
+        && hasValidUpdateTimestamps(incoming(), existing());
+      allow delete: if isValidId(educationId) && isAdmin();
+    }
+
+    // 7. Certifications
+    match /certifications/{certificationId} {
+      allow get: if isValidId(certificationId);
+      allow list: if resource.data.order >= 0;
+      allow create: if isValidId(certificationId)
+        && isAdmin()
+        && incoming().keys().hasAll([
+          'title', 'issuingOrganization', 'issueDate', 'credentialUrl',
+          'imageUrl', 'order', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'title', 'issuingOrganization', 'issueDate', 'credentialUrl',
+          'imageUrl', 'order', 'createdAt', 'updatedAt'
+        ])
+        && isValidCertification(incoming())
+        && hasValidCreateTimestamps(incoming());
+      allow update: if isValidId(certificationId)
+        && isAdmin()
+        && isValidCertification(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'issuingOrganization', 'issueDate', 'credentialUrl',
+          'imageUrl', 'order', 'updatedAt'
+        ])
+        && hasValidUpdateTimestamps(incoming(), existing());
+      allow delete: if isValidId(certificationId) && isAdmin();
+    }
+
+    // 8. Social Links
+    match /socialLinks/{linkId} {
+      allow get: if isValidId(linkId);
+      allow list: if resource.data.order >= 0;
+      allow create: if isValidId(linkId)
+        && isAdmin()
+        && incoming().keys().hasAll([
+          'platform', 'label', 'url', 'order', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'platform', 'label', 'url', 'order', 'createdAt', 'updatedAt'
+        ])
+        && isValidSocialLink(incoming())
+        && hasValidCreateTimestamps(incoming());
+      allow update: if isValidId(linkId)
+        && isAdmin()
+        && isValidSocialLink(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'platform', 'label', 'url', 'order', 'updatedAt'
+        ])
+        && hasValidUpdateTimestamps(incoming(), existing());
+      allow delete: if isValidId(linkId) && isAdmin();
+    }
+
+    // 9. Admins allowlist
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && ((isSignedIn() && request.auth.uid == adminId) || isAdminToken());
+      allow list: if isAdminToken();
+      allow create: if isValidId(adminId)
+        && isAdminToken()
+        && incoming().keys().hasAll(['email', 'role', 'createdAt'])
+        && incoming().keys().hasOnly(['email', 'role', 'createdAt'])
+        && isValidAdminUser(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(adminId) && isAdminToken();
+    }
+  }
+}

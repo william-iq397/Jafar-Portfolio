@@ -1,0 +1,405 @@
+import type {
+  Certification,
+  Education,
+  Experience,
+  GeneralSettings,
+  Planet,
+  PortfolioBundle,
+  Project,
+  Skill,
+  SocialLink,
+} from '../types/portfolio';
+
+export const DEMO_SETTINGS: GeneralSettings = {
+  ownerName: 'Jafar Al-Mansoor',
+  initials: 'JA',
+  headline: 'Film Director · Creative Direction · Brand & Editorial Systems',
+  introText:
+    'Directing cinema, monolithic visual identities, and typographic worlds with architectural restraint.',
+  bio: 'Working across narrative cinema, luxury brand architecture, and bespoke editorial systems, each commission treats light, shadow, and typography as physical sculpture.\n\nThis placeholder monograph illustrates the live universe structure. Every discipline, film still, credit, and exhibition record can be tailored directly from the private administrative console.',
+  profileImageUrl: '/src/assets/images/director_editorial_portrait_1796039690614.jpg',
+  location: 'Paris · London · Dubai',
+  yearsExperience: 9,
+  availability: 'Accepting Select Commissions',
+  email: 'studio@example.com',
+  resumeUrl: '',
+  soundEnabledDefault: false,
+  interests: [
+    '35mm Anamorphic Cinematography',
+    'Monolithic Print & Bookbinding',
+    'Architectural Light Installations',
+    'Bespoke Serif Typeface Design',
+  ],
+  isDemo: true,
+};
+
+export const DEMO_PLANETS: Planet[] = [
+  {
+    id: 'planet-film',
+    name: 'Solis',
+    jobTitle: 'Film & Commercial Direction',
+    description:
+      'Narrative short films, luxury fashion campaigns, and atmospheric commercial cinema shaped on 35mm and large-format anamorphic lenses.',
+    color: '#e8a468',
+    textureUrl: '/src/assets/images/planet_equirect_solis_1796041057729.jpg',
+    orbitRadius: 11.4,
+    orbitSpeed: 0.085,
+    orbitAngle: 0.42,
+    size: 1.45,
+    hasRings: false,
+    visible: true,
+    order: 1,
+    highlights: [
+      'Directed 18+ international fashion, automotive, and architectural campaign films',
+      'Collaborated with directors of photography on custom monochrome & natural chiaroscuro rigs',
+      'Official selections across independent European short-film and design festivals',
+    ],
+  },
+  {
+    id: 'planet-identity',
+    name: 'Vespera',
+    jobTitle: 'Brand & Visual Identity',
+    description:
+      'Enduring visual worlds for cultural institutions, horology maisons, architectural practices, and independent fragrance houses.',
+    color: '#7eb6eb',
+    textureUrl: '/src/assets/images/planet_equirect_vespera_1796041058972.jpg',
+    orbitRadius: 14.6,
+    orbitSpeed: 0.062,
+    orbitAngle: 1.75,
+    size: 1.7,
+    hasRings: true,
+    visible: true,
+    order: 2,
+    highlights: [
+      'Authored complete brand architectures spanning wordmarks, packaging, and spatial signage',
+      'Directed bespoke debossed monographs and tactile material specifications',
+      'Built cohesive digital and print design languages built to age with quiet authority',
+    ],
+  },
+  {
+    id: 'planet-creative',
+    name: 'Kaelis',
+    jobTitle: 'Creative Direction',
+    description:
+      'Holistic campaign leadership unifying film direction, still photography, set design, sonic pacing, and cultural storytelling.',
+    color: '#d47d64',
+    textureUrl: '/src/assets/images/planet_equirect_kaelis_1796041059389.jpg',
+    orbitRadius: 17.8,
+    orbitSpeed: 0.048,
+    orbitAngle: 3.05,
+    size: 1.56,
+    hasRings: false,
+    visible: true,
+    order: 3,
+    highlights: [
+      'Led multidisciplinary units of cinematographers, stylists, typographers, and set architects',
+      'Defined global seasonal narratives from initial treatment through post-production color grade',
+      'Advised executive founders on visual positioning and flagship exhibition launches',
+    ],
+  },
+  {
+    id: 'planet-editorial',
+    name: 'Nereus',
+    jobTitle: 'Editorial & Typography',
+    description:
+      'Art-book layouts, exhibition catalogues, Swiss-inspired grid systems, and expressive editorial typography.',
+    color: '#82c7b8',
+    textureUrl: '/src/assets/images/planet_equirect_nereus_1796041058962.jpg',
+    orbitRadius: 21.0,
+    orbitSpeed: 0.036,
+    orbitAngle: 4.35,
+    size: 1.8,
+    hasRings: true,
+    visible: true,
+    order: 4,
+    highlights: [
+      'Designed limited-edition architectural monographs and gallery archival editions',
+      'Crafted bespoke display ligatures and restrained serif-grotesque typographic hierarchies',
+      'Supervised lithographic press checks and archival paper stock curation',
+    ],
+  },
+  {
+    id: 'planet-motion',
+    name: 'Lyra IX',
+    jobTitle: 'Motion & Title Design',
+    description:
+      'Main-on-end cinema title sequences, kinetic typographic installations, and architectural projection environments.',
+    color: '#a996e8',
+    textureUrl: '/src/assets/images/planet_equirect_lyra_1796041059566.jpg',
+    orbitRadius: 24.0,
+    orbitSpeed: 0.028,
+    orbitAngle: 5.55,
+    size: 1.42,
+    hasRings: false,
+    visible: true,
+    order: 5,
+    highlights: [
+      'Created main title sequences pairing physical optical plates with kinetic typography',
+      'Directed multi-screen museum and gallery light-projection installations',
+      'Developed custom frame-accurate pacing systems for cinema trailers and titles',
+    ],
+  },
+];
+
+export const DEMO_PROJECTS: Project[] = [
+  {
+    id: 'proj-nocturne-35mm',
+    title: 'Nocturne in Obsidian',
+    shortDescription:
+      'A six-minute anamorphic short film exploring architectural silence, amber sodium light, and memory across concrete monoliths.',
+    detailedDescription:
+      'Placeholder Director Monograph: Shot on 35mm Kodak Vision3 with vintage anamorphic glass, Nocturne in Obsidian studies how monumental concrete interiors hold fleeting human presence.\n\nDirected from treatment through final film-print DI grade, balancing deep shadow latitude with tactile amber highlights.',
+    coverImageUrl: '/src/assets/images/cinema_anamorphic_still_1796039689797.jpg',
+    galleryUrls: [
+      '/src/assets/images/cinema_anamorphic_still_1796039689797.jpg',
+      '/src/assets/images/kinetic_title_installation_1796039691426.jpg',
+    ],
+    videoUrl: '',
+    technologies: ['35mm Anamorphic', 'Film Direction', 'DI Color Grade', 'Set Lighting'],
+    category: 'Narrative Cinema',
+    liveUrl: 'https://vimeo.com',
+    githubUrl: '',
+    planetId: 'planet-film',
+    featured: true,
+    published: true,
+    order: 1,
+  },
+  {
+    id: 'proj-atelier-monograph',
+    title: 'Maison Solenne — Monograph & Identity',
+    shortDescription:
+      'Complete brand architecture, foil-debossed hardbound monograph, and tactile packaging system for an architectural fragrance house.',
+    detailedDescription:
+      'Placeholder Brand Monograph: Crafted an enduring visual identity anchored by an engraved wordmark, raw charcoal cotton paper stocks, and quiet bronze typography.\n\nThe flagship linen monograph documents twelve scents through shadow photography and asymmetric broadsheet spreads.',
+    coverImageUrl: '/src/assets/images/luxury_monograph_identity_1796039690189.jpg',
+    galleryUrls: [
+      '/src/assets/images/luxury_monograph_identity_1796039690189.jpg',
+      '/src/assets/images/director_editorial_portrait_1796039690614.jpg',
+    ],
+    videoUrl: '',
+    technologies: ['Brand Identity', 'Art Direction', 'Print Production', 'Custom Typography'],
+    category: 'Visual Identity',
+    liveUrl: 'https://behance.net',
+    githubUrl: '',
+    planetId: 'planet-identity',
+    featured: true,
+    published: true,
+    order: 2,
+  },
+  {
+    id: 'proj-kinetic-monument',
+    title: 'Eclipse Main Titles & Exhibition',
+    shortDescription:
+      'Kinetic title sequence and large-scale architectural projection installation staged inside a brutalist gallery hall.',
+    detailedDescription:
+      'Placeholder Exhibition Study: Conceived a three-wall architectural typography installation accompanied by an optical main-title sequence.\n\nLetterforms emerge slowly from obsidian darkness at 24 frames per second, echoing astronomical transit timings.',
+    coverImageUrl: '/src/assets/images/kinetic_title_installation_1796039691426.jpg',
+    galleryUrls: ['/src/assets/images/kinetic_title_installation_1796039691426.jpg'],
+    videoUrl: '',
+    technologies: ['Title Design', 'Spatial Projection', 'Kinetic Type', 'Creative Direction'],
+    category: 'Title & Spatial Design',
+    liveUrl: 'https://vimeo.com',
+    githubUrl: '',
+    planetId: 'planet-motion',
+    featured: true,
+    published: true,
+    order: 3,
+  },
+  {
+    id: 'proj-monolith-campaign',
+    title: 'Atelier K — Architectural Campaign',
+    shortDescription:
+      'Global creative direction spanning moving image, sculptural still photography, and minimalist exhibition signage.',
+    detailedDescription:
+      'Placeholder Creative Direction: Unified seasonal film direction and editorial print plates around monolithic industrial forms, brushed titanium textures, and restrained negative space.',
+    coverImageUrl: '/src/assets/images/project_acoustic_monolith_1796037663618.jpg',
+    galleryUrls: ['/src/assets/images/project_acoustic_monolith_1796037663618.jpg'],
+    videoUrl: '',
+    technologies: ['Creative Direction', 'Still Photography', 'Set Design', 'Art Buying'],
+    category: 'Campaign Direction',
+    liveUrl: 'https://behance.net',
+    githubUrl: '',
+    planetId: 'planet-creative',
+    featured: true,
+    published: true,
+    order: 4,
+  },
+  {
+    id: 'proj-celestial-archive',
+    title: 'Observatory Archival Journal',
+    shortDescription:
+      'Biannual 240-page editorial journal pairing nocturnal landscape plates with Swiss-grid typographic essays.',
+    detailedDescription:
+      'Placeholder Editorial Design: Directed the typographic grid, index systems, and duotone plate reproduction for an independent arts and astronomy periodical.',
+    coverImageUrl: '/src/assets/images/project_nebula_observatory_1796037663423.jpg',
+    galleryUrls: ['/src/assets/images/project_nebula_observatory_1796037663423.jpg'],
+    videoUrl: '',
+    technologies: ['Editorial Design', 'Swiss Grid', 'Duotone Print', 'Typography'],
+    category: 'Editorial Publication',
+    liveUrl: 'https://behance.net',
+    githubUrl: '',
+    planetId: 'planet-editorial',
+    featured: false,
+    published: true,
+    order: 5,
+  },
+];
+
+export const DEMO_EXPERIENCE: Experience[] = [
+  {
+    id: 'exp-1',
+    jobTitle: 'Founder & Creative Director',
+    company: 'Atelier Horizon',
+    employmentType: 'Studio Practice',
+    location: 'Paris · London',
+    startDate: '2022',
+    endDate: '',
+    current: true,
+    responsibilities: [
+      'Lead film direction, visual identity systems, and bespoke monographs for cultural and luxury clients',
+      'Direct cross-disciplinary teams of cinematographers, graphic designers, and spatial architects',
+    ],
+    achievements: [
+      'Directed flagship global launch films and physical exhibition books across Europe and the Middle East',
+      'Recognized in international design annuals for restrained editorial typography and art direction',
+    ],
+    planetId: 'planet-creative',
+    order: 1,
+  },
+  {
+    id: 'exp-2',
+    jobTitle: 'Commercial Film Director',
+    company: 'Sovereign Pictures',
+    employmentType: 'Roster Director',
+    location: 'London, UK',
+    startDate: '2019',
+    endDate: '2022',
+    current: false,
+    responsibilities: [
+      'Authored director treatments, visual storyboards, and on-set camera & lighting direction',
+      'Oversaw editorial cut pacing, bespoke title typography, and theatrical color grading',
+    ],
+    achievements: [
+      'Delivered 14+ narrative brand films for heritage horology, fashion, and design houses',
+    ],
+    planetId: 'planet-film',
+    order: 2,
+  },
+  {
+    id: 'exp-3',
+    jobTitle: 'Senior Graphic & Editorial Designer',
+    company: 'Monolith Press & Studio',
+    employmentType: 'Full-Time',
+    location: 'Zurich · Paris',
+    startDate: '2016',
+    endDate: '2019',
+    current: false,
+    responsibilities: [
+      'Designed art books, museum identities, exhibition signage, and modular typographic systems',
+      'Managed offset lithography, foil stamping, and archival paper specification with European presses',
+    ],
+    achievements: [
+      'Led redesign of three cultural museum visual identities and biannual architectural publications',
+    ],
+    planetId: 'planet-editorial',
+    order: 3,
+  },
+];
+
+export const DEMO_SKILLS: Skill[] = [
+  { id: 'skill-1', name: 'Film & Commercial Direction', category: 'Direction', proficiency: 96, icon: 'Film', planetId: 'planet-film', order: 1 },
+  { id: 'skill-2', name: 'Visual Identity Systems', category: 'Identity', proficiency: 95, icon: 'Layers', planetId: 'planet-identity', order: 2 },
+  { id: 'skill-3', name: 'Editorial & Book Design', category: 'Print & Type', proficiency: 94, icon: 'BookOpen', planetId: 'planet-editorial', order: 3 },
+  { id: 'skill-4', name: 'Art & Campaign Direction', category: 'Creative Direction', proficiency: 95, icon: 'Compass', planetId: 'planet-creative', order: 4 },
+  { id: 'skill-5', name: 'Anamorphic Cinematography', category: 'Cinema', proficiency: 90, icon: 'Camera', planetId: 'planet-film', order: 5 },
+  { id: 'skill-6', name: 'Kinetic & Title Typography', category: 'Motion', proficiency: 92, icon: 'Sparkles', planetId: 'planet-motion', order: 6 },
+  { id: 'skill-7', name: 'Color Grading & Look Dev', category: 'Post-Production', proficiency: 88, icon: 'Aperture', planetId: 'planet-film', order: 7 },
+  { id: 'skill-8', name: 'Spatial Exhibition Graphics', category: 'Spatial', proficiency: 89, icon: 'Maximize2', planetId: 'planet-motion', order: 8 },
+];
+
+export const DEMO_EDUCATION: Education[] = [
+  {
+    id: 'edu-1',
+    institution: 'Royal College of Art (Demo)',
+    degree: 'Master of Arts',
+    fieldOfStudy: 'Visual Communication & Moving Image',
+    startDate: '2014',
+    graduationDate: '2016',
+    description: 'Postgraduate research examining chiaroscuro lighting, architectural pacing, and Swiss editorial grids.',
+    order: 1,
+  },
+  {
+    id: 'edu-2',
+    institution: 'Central Saint Martins (Demo)',
+    degree: 'Bachelor of Arts (Hons)',
+    fieldOfStudy: 'Graphic Design & Typography',
+    startDate: '2011',
+    graduationDate: '2014',
+    description: 'Foundations in letterpress typography, brand identity architecture, and experimental cinema.',
+    order: 2,
+  },
+];
+
+export const DEMO_CERTIFICATIONS: Certification[] = [
+  {
+    id: 'cert-1',
+    title: 'D&AD Graphite Pencil — Direction & Craft (Demo)',
+    issuingOrganization: 'D&AD Design & Art Direction',
+    issueDate: '2024',
+    credentialUrl: 'https://example.com',
+    imageUrl: '',
+    order: 1,
+  },
+  {
+    id: 'cert-2',
+    title: 'Type Directors Club — Certificate of Typographic Excellence (Demo)',
+    issuingOrganization: 'Type Directors Club New York',
+    issueDate: '2023',
+    credentialUrl: 'https://example.com',
+    imageUrl: '',
+    order: 2,
+  },
+];
+
+export const DEMO_SOCIAL_LINKS: SocialLink[] = [
+  {
+    id: 'social-vimeo',
+    platform: 'Vimeo',
+    label: 'Vimeo',
+    url: 'https://vimeo.com',
+    order: 1,
+  },
+  {
+    id: 'social-instagram',
+    platform: 'Instagram',
+    label: 'Instagram',
+    url: 'https://instagram.com',
+    order: 2,
+  },
+  {
+    id: 'social-behance',
+    platform: 'Behance',
+    label: 'Behance',
+    url: 'https://behance.net',
+    order: 3,
+  },
+  {
+    id: 'social-email',
+    platform: 'Email',
+    label: 'Email',
+    url: 'mailto:studio@example.com',
+    order: 4,
+  },
+];
+
+export const DEFAULT_DEMO_BUNDLE: PortfolioBundle = {
+  settings: DEMO_SETTINGS,
+  planets: DEMO_PLANETS,
+  projects: DEMO_PROJECTS,
+  experience: DEMO_EXPERIENCE,
+  skills: DEMO_SKILLS,
+  education: DEMO_EDUCATION,
+  certifications: DEMO_CERTIFICATIONS,
+  socialLinks: DEMO_SOCIAL_LINKS,
+  isDemoFallback: true,
+};

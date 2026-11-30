@@ -1,0 +1,208 @@
+{
+  "entities": {
+    "GeneralSettings": {
+      "title": "GeneralSettings",
+      "description": "Portfolio owner identity, bio, availability, resume URL, and global preferences.",
+      "type": "object",
+      "properties": {
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "initials": { "type": "string", "minLength": 1, "maxLength": 12 },
+        "headline": { "type": "string", "maxLength": 200 },
+        "introText": { "type": "string", "maxLength": 500 },
+        "bio": { "type": "string", "maxLength": 5000 },
+        "profileImageUrl": { "type": "string", "maxLength": 500 },
+        "location": { "type": "string", "maxLength": 120 },
+        "yearsExperience": { "type": "number" },
+        "availability": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "resumeUrl": { "type": "string", "maxLength": 500 },
+        "soundEnabledDefault": { "type": "boolean" },
+        "interests": { "type": "array", "description": "Max 20 items" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerName", "initials", "headline", "createdAt", "updatedAt"]
+    },
+    "Planet": {
+      "title": "Planet",
+      "description": "Orbiting planet representing one of the owner's professional disciplines.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "jobTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "color": { "type": "string", "maxLength": 32, "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "textureUrl": { "type": "string", "maxLength": 500 },
+        "orbitRadius": { "type": "number" },
+        "orbitSpeed": { "type": "number" },
+        "orbitAngle": { "type": "number" },
+        "size": { "type": "number" },
+        "hasRings": { "type": "boolean" },
+        "visible": { "type": "boolean" },
+        "order": { "type": "number" },
+        "highlights": { "type": "array", "description": "Max 15 items" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "jobTitle", "color", "orbitRadius", "orbitSpeed", "visible", "order", "createdAt", "updatedAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Portfolio project linked to a professional planet.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "shortDescription": { "type": "string", "maxLength": 400 },
+        "detailedDescription": { "type": "string", "maxLength": 8000 },
+        "coverImageUrl": { "type": "string", "maxLength": 500 },
+        "galleryUrls": { "type": "array", "description": "Max 20 items" },
+        "videoUrl": { "type": "string", "maxLength": 500 },
+        "technologies": { "type": "array", "description": "Max 30 items" },
+        "category": { "type": "string", "maxLength": 80 },
+        "liveUrl": { "type": "string", "maxLength": 500 },
+        "githubUrl": { "type": "string", "maxLength": 500 },
+        "planetId": { "type": "string", "maxLength": 128 },
+        "featured": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "shortDescription", "planetId", "featured", "published", "order", "createdAt", "updatedAt"]
+    },
+    "Experience": {
+      "title": "Experience",
+      "description": "Professional work experience record.",
+      "type": "object",
+      "properties": {
+        "jobTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "company": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "employmentType": { "type": "string", "maxLength": 60 },
+        "location": { "type": "string", "maxLength": 120 },
+        "startDate": { "type": "string", "maxLength": 40 },
+        "endDate": { "type": "string", "maxLength": 40 },
+        "current": { "type": "boolean" },
+        "responsibilities": { "type": "array", "description": "Max 20 items" },
+        "achievements": { "type": "array", "description": "Max 20 items" },
+        "planetId": { "type": "string", "maxLength": 128 },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["jobTitle", "company", "startDate", "current", "planetId", "order", "createdAt", "updatedAt"]
+    },
+    "Skill": {
+      "title": "Skill",
+      "description": "Technical or creative skill linked to a planet.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "category": { "type": "string", "maxLength": 80 },
+        "proficiency": { "type": "number" },
+        "icon": { "type": "string", "maxLength": 60 },
+        "planetId": { "type": "string", "maxLength": 128 },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "category", "proficiency", "planetId", "order", "createdAt", "updatedAt"]
+    },
+    "Education": {
+      "title": "Education",
+      "description": "Academic degree or institution record.",
+      "type": "object",
+      "properties": {
+        "institution": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "degree": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "fieldOfStudy": { "type": "string", "maxLength": 140 },
+        "startDate": { "type": "string", "maxLength": 40 },
+        "graduationDate": { "type": "string", "maxLength": 40 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["institution", "degree", "startDate", "order", "createdAt", "updatedAt"]
+    },
+    "Certification": {
+      "title": "Certification",
+      "description": "Professional certification or credential.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "issuingOrganization": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "issueDate": { "type": "string", "maxLength": 40 },
+        "credentialUrl": { "type": "string", "maxLength": 500 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "issuingOrganization", "issueDate", "order", "createdAt", "updatedAt"]
+    },
+    "SocialLink": {
+      "title": "SocialLink",
+      "description": "External profile or contact link.",
+      "type": "object",
+      "properties": {
+        "platform": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["platform", "label", "url", "order", "createdAt", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator allowlist document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/settings/general": {
+      "schema": { "$ref": "#/entities/GeneralSettings" },
+      "description": "Global portfolio settings and owner profile."
+    },
+    "/planets/{planetId}": {
+      "schema": { "$ref": "#/entities/Planet" },
+      "description": "Five orbiting professional planets."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Portfolio projects associated with planets."
+    },
+    "/experience/{experienceId}": {
+      "schema": { "$ref": "#/entities/Experience" },
+      "description": "Work experience records."
+    },
+    "/skills/{skillId}": {
+      "schema": { "$ref": "#/entities/Skill" },
+      "description": "Technical and creative skills."
+    },
+    "/education/{educationId}": {
+      "schema": { "$ref": "#/entities/Education" },
+      "description": "Academic education records."
+    },
+    "/certifications/{certificationId}": {
+      "schema": { "$ref": "#/entities/Certification" },
+      "description": "Professional certifications."
+    },
+    "/socialLinks/{linkId}": {
+      "schema": { "$ref": "#/entities/SocialLink" },
+      "description": "Social media and external links."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin UID allowlist."
+    }
+  }
+}
