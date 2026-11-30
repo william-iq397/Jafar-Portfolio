@@ -146,11 +146,6 @@ export function AdminLoginPage() {
             </button>
           </form>
 
-          <div className="my-6 flex items-center gap-3">
-            <div className="h-px flex-1 bg-zinc-800" />
-            <span className="text-[11px] font-mono text-zinc-500">OR</span>
-            <div className="h-px flex-1 bg-zinc-800" />
-          </div>
 
           {/* <button
             type="button"
