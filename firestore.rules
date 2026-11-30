@@ -259,7 +259,7 @@ service cloud.firestore {
     // 4. Experience
     match /experience/{experienceId} {
       allow get: if isValidId(experienceId);
-      allow list: if resource.data.order >= 0;
+      allow list: if true;
       allow create: if isValidId(experienceId)
         && isAdmin()
         && incoming().keys().hasAll([
@@ -289,7 +289,7 @@ service cloud.firestore {
     // 5. Skills
     match /skills/{skillId} {
       allow get: if isValidId(skillId);
-      allow list: if resource.data.order >= 0;
+      allow list: if true;
       allow create: if isValidId(skillId)
         && isAdmin()
         && incoming().keys().hasAll([
@@ -316,7 +316,7 @@ service cloud.firestore {
     // 6. Education
     match /education/{educationId} {
       allow get: if isValidId(educationId);
-      allow list: if resource.data.order >= 0;
+      allow list: if true;
       allow create: if isValidId(educationId)
         && isAdmin()
         && incoming().keys().hasAll([
@@ -343,7 +343,7 @@ service cloud.firestore {
     // 7. Certifications
     match /certifications/{certificationId} {
       allow get: if isValidId(certificationId);
-      allow list: if resource.data.order >= 0;
+      allow list: if true;
       allow create: if isValidId(certificationId)
         && isAdmin()
         && incoming().keys().hasAll([
@@ -370,7 +370,7 @@ service cloud.firestore {
     // 8. Social Links
     match /socialLinks/{linkId} {
       allow get: if isValidId(linkId);
-      allow list: if resource.data.order >= 0;
+      allow list: if true;
       allow create: if isValidId(linkId)
         && isAdmin()
         && incoming().keys().hasAll([

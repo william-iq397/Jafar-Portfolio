@@ -161,43 +161,47 @@ export async function fetchPublicPortfolioBundle(): Promise<PortfolioBundle> {
 export async function fetchAdminPortfolioBundle(): Promise<PortfolioBundle> {
   const firestore = requireDb();
 
-  try {
-    const [
-      settingsSnap,
-      planetsSnap,
-      projectsSnap,
-      experienceSnap,
-      skillsSnap,
-      educationSnap,
-      certsSnap,
-      socialSnap,
-    ] = await Promise.all([
-      getDoc(doc(firestore, 'settings', 'general')),
-      getDocs(query(collection(firestore, 'planets'), orderBy('order', 'asc'))),
-      getDocs(query(collection(firestore, 'projects'), orderBy('order', 'asc'))),
-      getDocs(query(collection(firestore, 'experience'), orderBy('order', 'asc'))),
-      getDocs(query(collection(firestore, 'skills'), orderBy('order', 'asc'))),
-      getDocs(query(collection(firestore, 'education'), orderBy('order', 'asc'))),
-      getDocs(query(collection(firestore, 'certifications'), orderBy('order', 'asc'))),
-      getDocs(query(collection(firestore, 'socialLinks'), orderBy('order', 'asc'))),
-    ]);
+  const runTagged = async <T,>(path: string, fn: () => Promise<T>): Promise<T> => {
+    try {
+      return await fn();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.LIST, path);
+    }
+  };
 
-    return {
-      settings: settingsSnap.exists()
-        ? (settingsSnap.data() as GeneralSettings)
-        : DEMO_SETTINGS,
-      planets: mapSnapshot<Planet>(planetsSnap.docs),
-      projects: mapSnapshot<Project>(projectsSnap.docs),
-      experience: mapSnapshot<Experience>(experienceSnap.docs),
-      skills: mapSnapshot<Skill>(skillsSnap.docs),
-      education: mapSnapshot<Education>(educationSnap.docs),
-      certifications: mapSnapshot<Certification>(certsSnap.docs),
-      socialLinks: mapSnapshot<SocialLink>(socialSnap.docs),
-      isDemoFallback: !settingsSnap.exists() && planetsSnap.empty,
-    };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, 'admin/portfolio');
-  }
+  const [
+    settingsSnap,
+    planetsSnap,
+    projectsSnap,
+    experienceSnap,
+    skillsSnap,
+    educationSnap,
+    certsSnap,
+    socialSnap,
+  ] = await Promise.all([
+    runTagged('settings/general', () => getDoc(doc(firestore, 'settings', 'general'))),
+    runTagged('planets', () => getDocs(query(collection(firestore, 'planets'), orderBy('order', 'asc')))),
+    runTagged('projects', () => getDocs(query(collection(firestore, 'projects'), orderBy('order', 'asc')))),
+    runTagged('experience', () => getDocs(query(collection(firestore, 'experience'), orderBy('order', 'asc')))),
+    runTagged('skills', () => getDocs(query(collection(firestore, 'skills'), orderBy('order', 'asc')))),
+    runTagged('education', () => getDocs(query(collection(firestore, 'education'), orderBy('order', 'asc')))),
+    runTagged('certifications', () => getDocs(query(collection(firestore, 'certifications'), orderBy('order', 'asc')))),
+    runTagged('socialLinks', () => getDocs(query(collection(firestore, 'socialLinks'), orderBy('order', 'asc')))),
+  ]);
+
+  return {
+    settings: settingsSnap.exists()
+      ? (settingsSnap.data() as GeneralSettings)
+      : DEMO_SETTINGS,
+    planets: mapSnapshot<Planet>(planetsSnap.docs),
+    projects: mapSnapshot<Project>(projectsSnap.docs),
+    experience: mapSnapshot<Experience>(experienceSnap.docs),
+    skills: mapSnapshot<Skill>(skillsSnap.docs),
+    education: mapSnapshot<Education>(educationSnap.docs),
+    certifications: mapSnapshot<Certification>(certsSnap.docs),
+    socialLinks: mapSnapshot<SocialLink>(socialSnap.docs),
+    isDemoFallback: !settingsSnap.exists() && planetsSnap.empty,
+  };
 }
 
 // Payload sanitizers strictly aligned with firebase-blueprint.json & firestore.rules
