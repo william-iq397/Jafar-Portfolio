@@ -47,6 +47,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      setLoading(true);
       setUser(firebaseUser);
       const admin = await resolveAdminStatus(firebaseUser);
       setIsAdmin(admin);
@@ -60,14 +61,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!auth) {
       throw new Error('Firebase Authentication is not configured.');
     }
-    await signInWithEmailAndPassword(auth, email.trim(), password);
+    const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+    setUser(credential.user);
+    const admin = await resolveAdminStatus(credential.user);
+    setIsAdmin(admin);
   };
 
   const loginWithGoogle = async () => {
     if (!auth) {
       throw new Error('Firebase Authentication is not configured.');
     }
-    await signInWithPopup(auth, googleProvider);
+    const credential = await signInWithPopup(auth, googleProvider);
+    setUser(credential.user);
+    const admin = await resolveAdminStatus(credential.user);
+    setIsAdmin(admin);
   };
 
   const sendVerification = async () => {

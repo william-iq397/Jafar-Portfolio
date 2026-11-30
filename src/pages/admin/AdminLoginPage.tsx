@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { usePageMetadata } from '../../context/PortfolioContext';
 
 export function AdminLoginPage() {
-  const { user, isAdmin, isConfigured, loginWithEmail, loginWithGoogle } = useAuth();
+  const { user, loading, isConfigured, loginWithEmail, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const fromPath = (location.state as { from?: string } | null)?.from || '/admin';
@@ -18,10 +18,10 @@ export function AdminLoginPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (user && isAdmin) {
+    if (!loading && user) {
       navigate(fromPath, { replace: true });
     }
-  }, [user, isAdmin, fromPath, navigate]);
+  }, [user, loading, fromPath, navigate]);
 
   const mapAuthError = (err: unknown): string => {
     const code = (err as { code?: string })?.code || '';
@@ -46,6 +46,7 @@ export function AdminLoginPage() {
     setSubmitting(true);
     try {
       await loginWithEmail(email, password);
+      navigate(fromPath, { replace: true });
     } catch (err) {
       setError(mapAuthError(err));
     } finally {
@@ -58,6 +59,7 @@ export function AdminLoginPage() {
     setSubmitting(true);
     try {
       await loginWithGoogle();
+      navigate(fromPath, { replace: true });
     } catch (err) {
       setError(mapAuthError(err));
     } finally {
@@ -160,7 +162,7 @@ export function AdminLoginPage() {
           </button>
 
           <p className="mt-6 text-[11px] text-zinc-500 leading-relaxed">
-            First-time setup: create <span className="font-mono text-zinc-400">jafar@admin.com</span> under Firebase Console → Authentication → Users with Email/Password enabled, or sign in with your authorized Google account.
+            Sign in with your authorized administrator email. First-time Email/Password accounts will be prompted to verify their email before editing Firestore data.
           </p>
         </div>
       </div>
