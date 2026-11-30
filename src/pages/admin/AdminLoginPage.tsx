@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { usePageMetadata } from '../../context/PortfolioContext';
 
 export function AdminLoginPage() {
-  const { user, loading, isConfigured, loginWithEmail, loginWithGoogle } = useAuth();
+  const { user, loading, isConfigured, loginWithEmail } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const fromPath = (location.state as { from?: string } | null)?.from || '/admin';
@@ -54,18 +54,18 @@ export function AdminLoginPage() {
     }
   };
 
-  const handleGoogleSignIn = async () => {
-    setError('');
-    setSubmitting(true);
-    try {
-      await loginWithGoogle();
-      navigate(fromPath, { replace: true });
-    } catch (err) {
-      setError(mapAuthError(err));
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  // const handleGoogleSignIn = async () => {
+  //   setError('');
+  //   setSubmitting(true);
+  //   try {
+  //     await loginWithGoogle();
+  //     navigate(fromPath, { replace: true });
+  //   } catch (err) {
+  //     setError(mapAuthError(err));
+  //   } finally {
+  //     setSubmitting(false);
+  //   }
+  // };
 
   return (
     <div className="min-h-screen bg-[#07080c] text-zinc-100 flex flex-col justify-center items-center p-5">
@@ -152,18 +152,18 @@ export function AdminLoginPage() {
             <div className="h-px flex-1 bg-zinc-800" />
           </div>
 
-          <button
+          {/* <button
             type="button"
             disabled={submitting || !isConfigured}
             onClick={handleGoogleSignIn}
             className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-zinc-700 bg-[#121521] hover:bg-[#171b2a] text-sm font-medium text-zinc-100 disabled:opacity-50 transition-colors"
           >
             <span>Continue with Google</span>
-          </button>
+          </button> */}
 
-          <p className="mt-6 text-[11px] text-zinc-500 leading-relaxed">
+          {/* <p className="mt-6 text-[11px] text-zinc-500 leading-relaxed">
             Sign in with your authorized administrator email and password configured in Firebase Authentication.
-          </p>
+          </p> */}
         </div>
       </div>
     </div>
