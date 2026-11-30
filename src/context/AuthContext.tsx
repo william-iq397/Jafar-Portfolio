@@ -28,9 +28,9 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 async function resolveAdminStatus(firebaseUser: User | null): Promise<boolean> {
   if (!firebaseUser) return false;
   const normalizedEmail = (firebaseUser.email || '').toLowerCase();
-  const inEmailAllowlist =
-    firebaseUser.emailVerified &&
-    ADMIN_ALLOWLIST_EMAILS.some((allowed) => allowed.toLowerCase() === normalizedEmail);
+  const inEmailAllowlist = ADMIN_ALLOWLIST_EMAILS.some(
+    (allowed) => allowed.toLowerCase() === normalizedEmail
+  );
   if (inEmailAllowlist) return true;
   return checkAdminDocExists(firebaseUser.uid);
 }

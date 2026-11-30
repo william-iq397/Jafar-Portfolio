@@ -162,7 +162,7 @@ export function AdminLoginPage() {
           </button>
 
           <p className="mt-6 text-[11px] text-zinc-500 leading-relaxed">
-            Sign in with your authorized administrator email. First-time Email/Password accounts will be prompted to verify their email before editing Firestore data.
+            Sign in with your authorized administrator email and password configured in Firebase Authentication.
           </p>
         </div>
       </div>
