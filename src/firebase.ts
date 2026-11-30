@@ -6,7 +6,7 @@ import {
   setPersistence,
   type Auth,
 } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore, type Firestore } from 'firebase/firestore';
+import { getFirestore, type Firestore } from 'firebase/firestore';
 
 interface FirebaseRuntimeConfig {
   apiKey: string;
@@ -78,23 +78,11 @@ if (isFirebaseConfigured) {
   });
 
   const databaseId = resolvedConfig.firestoreDatabaseId;
-  db = databaseId ? getFirestore(app, databaseId) : getFirestore(app);
+  const initFirestore = getFirestore as (firebaseApp: FirebaseApp, dbId?: string) => Firestore;
+  db = databaseId ? initFirestore(app, databaseId) : getFirestore(app);
 }
 
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export { app, auth, db };
-
-async function testConnection(): Promise<void> {
-  if (!db) return;
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration.');
-    }
-  }
-}
-
-void testConnection();
