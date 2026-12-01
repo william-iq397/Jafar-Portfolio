@@ -52,6 +52,7 @@ function resolvePlanetColor(rawColor: string | undefined, index: number): string
   return rawColor!.trim();
 }
 
+const MILKY_WAY_TEXTURE_URL = '/src/assets/images/milky_way_monochrome_1796040719436.jpg';
 const BLACK_HOLE_TEXTURE_URL = '/src/assets/images/black_hole_gargantua_1796144456119.jpg';
 
 // Pre-allocated math helpers outside render loop (zero GC)
@@ -145,8 +146,7 @@ const RING_FRAGMENT_SHADER = `
     float r = length(vLocalPos.xy);
     float t = clamp((r - uInner) / (uOuter - uInner), 0.0, 1.0);
     float edge = smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.84, 1.0, t));
-    float divTerm = (t - 0.56) * 28.0;
-    float division = 1.0 - 0.72 * exp(-(divTerm * divTerm));
+    float division = 1.0 - 0.72 * exp(-pow((t - 0.56) * 28.0, 2.0));
     float fineRings = 0.65 + 0.35 * sin(t * 110.0) * cos(t * 34.0);
     vec3 col = mix(uColor * 0.65, mix(uColor, vec3(1.0), 0.48), fineRings);
     float alpha = edge * division * fineRings * 0.68;
@@ -431,7 +431,7 @@ function PlanetOrbitNode({
           varying vec3 vNormal;
           varying vec3 vViewDir;
           void main() {
-            float fresnel = pow(max(0.0001, 1.0 - max(0.0, dot(vNormal, vViewDir))), 3.0);
+            float fresnel = pow(1.0 - max(0.0, dot(vNormal, vViewDir)), 3.0);
             float alpha = clamp(fresnel * (0.58 + uBoost * 0.55), 0.0, 0.9);
             vec3 glowCol = mix(uColor, vec3(1.0), 0.25);
             gl_FragColor = vec4(glowCol, alpha);
@@ -613,7 +613,63 @@ function PlanetOrbitNode({
 }
 
 /**
- * High-resolution Gargantua-style Black Hole Texture Plane
+ * High-resolution monochrome Milky Way backdrop loaded via R3F TextureLoader.
+ */
+function MilkyWayPanorama() {
+  const { gl } = useThree();
+  const rawTex = useLoader(THREE.TextureLoader, MILKY_WAY_TEXTURE_URL);
+
+  const shaderMat = useMemo(() => {
+    const tex = rawTex.clone();
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = Math.min(16, gl.capabilities.getMaxAnisotropy());
+    tex.needsUpdate = true;
+
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        uMap: { value: tex },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uMap;
+        varying vec2 vUv;
+        void main() {
+          vec3 rgb = texture2D(uMap, vUv).rgb;
+          float luma = dot(rgb, vec3(0.299, 0.587, 0.114));
+          vec2 centered = (vUv - 0.5) * 2.0;
+          float vignette = (1.0 - smoothstep(0.45, 1.0, abs(centered.x))) * (1.0 - smoothstep(0.38, 1.0, abs(centered.y)));
+          float alpha = pow(luma, 1.15) * vignette * 0.72;
+          gl_FragColor = vec4(vec3(luma), alpha);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+  }, [rawTex, gl]);
+
+  useEffect(() => {
+    return () => {
+      (shaderMat.uniforms.uMap.value as THREE.Texture)?.dispose();
+      shaderMat.dispose();
+    };
+  }, [shaderMat]);
+
+  return (
+    <mesh position={[-14, 14, -120]} rotation={[0, 0, 0.28]} material={shaderMat}>
+      <planeGeometry args={[240, 135]} />
+    </mesh>
+  );
+}
+
+/**
+ * High-resolution Gargantua-style Monochrome Black Hole Texture Plane
  * blended seamlessly over a 3D event horizon occluder & orbiting accretion dust.
  */
 function BlackHoleGargantuaLayer({
@@ -665,7 +721,7 @@ function BlackHoleGargantuaLayer({
           // Clean pure-black keying + smooth outer radial fade so there is zero quad edge
           float edgeFade = 1.0 - smoothstep(0.36, 0.495, r);
           float cleanLuma = smoothstep(0.025, 0.98, luma);
-          float intensity = pow(max(0.0001, cleanLuma), 0.92) * shimmer * (1.12 + uFlare * 0.95);
+          float intensity = pow(cleanLuma, 0.92) * shimmer * (1.12 + uFlare * 0.95);
           float alpha = clamp(cleanLuma * edgeFade * (0.98 + uFlare * 0.35), 0.0, 1.0);
 
           gl_FragColor = vec4(vec3(intensity) * edgeFade, alpha);
@@ -845,7 +901,7 @@ function UniverseScene({
   // RoomEnvironment IBL + Fog setup
   useEffect(() => {
     scene.background = new THREE.Color(0x000000);
-    scene.fog = new THREE.FogExp2(0x000000, 0.0012);
+    scene.fog = new THREE.FogExp2(0x000000, 0.0038);
 
     const pmremGenerator = new THREE.PMREMGenerator(gl);
     const roomEnv = new RoomEnvironment();
@@ -867,10 +923,10 @@ function UniverseScene({
     controls.dampingFactor = 0.045;
     controls.enablePan = false;
     controls.enableZoom = false;
-    controls.minDistance = Math.max(24, heroCamPos.length() * 0.55);
-    controls.maxDistance = Math.max(140, heroCamPos.length() * 1.5);
-    controls.maxPolarAngle = Math.PI * 0.58;
-    controls.minPolarAngle = Math.PI * 0.22;
+    controls.minDistance = Math.max(24, heroCamPos.length() * 0.45);
+    controls.maxDistance = Math.max(120, heroCamPos.length() * 1.6);
+    controls.maxPolarAngle = Math.PI * 0.68;
+    controls.minPolarAngle = Math.PI * 0.2;
     controls.target.set(0, 0, 0);
     controlsRef.current = controls;
 
@@ -1026,23 +1082,24 @@ function UniverseScene({
     };
   }, [camera, gl, triggerSingularityPullRef]);
 
-  // Pre-generated procedural textures & classic monochrome cosmic geometries
+  // Pre-generated procedural textures & star geometries
   const { starSprite, radialGlowTex, starGeo, mwGeo, sgGeo } = useMemo(() => {
     const sprite = createCircularStarSprite();
     const glow = createRadialGlowTexture();
 
-    // Monochrome deep cosmos stars
-    const starCount = isMobileViewport ? 750 : 1400;
+    // Global deep cosmos stars
+    const starCount = isMobileViewport ? 1200 : 2400;
     const starPositions = new Float32Array(starCount * 3);
     const starColors = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i++) {
-      const r = 75 + Math.random() * 185;
+      const r = 65 + Math.random() * 195;
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(2 * Math.random() - 1);
       starPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
       starPositions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
       starPositions[i * 3 + 2] = r * Math.cos(phi);
-      const brightness = 0.58 + Math.random() * 0.42;
+
+      const brightness = 0.6 + Math.random() * 0.4;
       starColors[i * 3] = brightness;
       starColors[i * 3 + 1] = brightness;
       starColors[i * 3 + 2] = brightness;
@@ -1051,17 +1108,18 @@ function UniverseScene({
     sGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
     sGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
 
-    // Monochrome Milky Way volumetric river
-    const mwStarCount = isMobileViewport ? 700 : 1400;
+    // Volumetric 3D Milky Way star river
+    const mwStarCount = isMobileViewport ? 1400 : 3000;
     const mwPositions = new Float32Array(mwStarCount * 3);
     const mwColors = new Float32Array(mwStarCount * 3);
     for (let i = 0; i < mwStarCount; i++) {
-      const theta = Math.random() * Math.PI * 2;
-      const ringRadius = 138 + Math.random() * 68;
-      const bandThickness = (Math.random() - 0.5) * (24 + Math.random() * 28);
-      mwPositions[i * 3] = Math.cos(theta) * ringRadius;
-      mwPositions[i * 3 + 1] = Math.sin(theta + 0.4) * 28 + bandThickness;
-      mwPositions[i * 3 + 2] = Math.sin(theta) * ringRadius;
+      const t = (Math.random() - 0.5) * 220;
+      const spreadY = (Math.random() - 0.5) * (16 + Math.random() * 20);
+      const spreadZ = -40 - Math.random() * 115;
+      mwPositions[i * 3] = t;
+      mwPositions[i * 3 + 1] = t * 0.28 + spreadY + 8;
+      mwPositions[i * 3 + 2] = spreadZ;
+
       const b = 0.45 + Math.random() * 0.55;
       mwColors[i * 3] = b;
       mwColors[i * 3 + 1] = b;
@@ -1071,23 +1129,23 @@ function UniverseScene({
     mGeo.setAttribute('position', new THREE.BufferAttribute(mwPositions, 3));
     mGeo.setAttribute('color', new THREE.BufferAttribute(mwColors, 3));
 
-    // Distant second spiral galaxy (monochrome)
-    const sgCount = isMobileViewport ? 950 : 1900;
+    // Second distant spiral galaxy
+    const sgCount = isMobileViewport ? 1300 : 2800;
     const sgPositions = new Float32Array(sgCount * 3);
     const sgColors = new Float32Array(sgCount * 3);
     const arms = 2;
-    const galaxyRadius = 32;
+    const galaxyRadius = 34;
     for (let i = 0; i < sgCount; i++) {
-      const r = Math.pow(Math.random(), 1.38) * galaxyRadius;
+      const r = Math.pow(Math.random(), 1.35) * galaxyRadius;
       const armIndex = i % arms;
-      const spinAngle = r * 0.25;
+      const spinAngle = r * 0.24;
       const branchAngle = (armIndex / arms) * Math.PI * 2;
-      const scatter = (Math.random() - 0.5) * (0.45 + r * 0.13);
-      const scatterY = (Math.random() - 0.5) * (2.4 * Math.exp(-r * 0.08) + 0.45);
+      const scatter = (Math.random() - 0.5) * (0.45 + r * 0.14);
+      const scatterY = (Math.random() - 0.5) * (2.6 * Math.exp(-r * 0.08) + 0.5);
 
       sgPositions[i * 3] = Math.cos(branchAngle + spinAngle) * r + scatter;
       sgPositions[i * 3 + 1] = scatterY;
-      sgPositions[i * 3 + 2] = Math.sin(branchAngle + spinAngle) * r + (Math.random() - 0.5) * 2.0;
+      sgPositions[i * 3 + 2] = Math.sin(branchAngle + spinAngle) * r + (Math.random() - 0.5) * 2.2;
 
       const intensity = Math.max(0.28, 1.0 - r / (galaxyRadius * 1.15));
       sgColors[i * 3] = intensity;
@@ -1098,7 +1156,13 @@ function UniverseScene({
     gGeo.setAttribute('position', new THREE.BufferAttribute(sgPositions, 3));
     gGeo.setAttribute('color', new THREE.BufferAttribute(sgColors, 3));
 
-    return { starSprite: sprite, radialGlowTex: glow, starGeo: sGeo, mwGeo: mGeo, sgGeo: gGeo };
+    return {
+      starSprite: sprite,
+      radialGlowTex: glow,
+      starGeo: sGeo,
+      mwGeo: mGeo,
+      sgGeo: gGeo,
+    };
   }, [isMobileViewport]);
 
   useEffect(() => {
@@ -1360,10 +1424,10 @@ function UniverseScene({
     }
 
     if (secondGalaxyRef.current) {
-      secondGalaxyRef.current.rotation.y += delta * 0.045;
+      secondGalaxyRef.current.rotation.y += delta * 0.04;
     }
     if (starFieldRef.current) {
-      starFieldRef.current.rotation.y += delta * 0.006;
+      starFieldRef.current.rotation.y += delta * 0.005;
     }
   });
 
@@ -1374,44 +1438,47 @@ function UniverseScene({
       <hemisphereLight args={[0xe4e4e7, 0x121216, 0.85]} />
       <directionalLight position={[-24, 18, -30]} color={0xffffff} intensity={1.15} />
 
-      {/* Deep Monochrome Cosmos Stars */}
+      {/* Deep Cosmos Starfield */}
       <points ref={starFieldRef} geometry={starGeo}>
         <pointsMaterial
-          size={0.42}
+          size={0.44}
           map={starSprite}
           alphaTest={0.02}
           vertexColors
           transparent
-          opacity={0.82}
+          opacity={0.88}
           sizeAttenuation
           depthWrite={false}
         />
       </points>
 
-      {/* Monochrome Milky Way Volumetric Star River */}
-      <points geometry={mwGeo} rotation={[0.24, 0, -0.34]}>
-        <pointsMaterial
-          size={0.34}
-          map={starSprite}
-          alphaTest={0.02}
-          vertexColors
-          transparent
-          opacity={0.68}
-          depthWrite={false}
-          blending={THREE.AdditiveBlending}
-        />
-      </points>
+      {/* Milky Way Galactic Band + 3D Volumetric Star River */}
+      <group>
+        <Suspense fallback={null}>
+          <MilkyWayPanorama />
+        </Suspense>
+        <points geometry={mwGeo}>
+          <pointsMaterial
+            size={0.36}
+            map={starSprite}
+            vertexColors
+            transparent
+            opacity={0.78}
+            depthWrite={false}
+            blending={THREE.AdditiveBlending}
+          />
+        </points>
+      </group>
 
-      {/* Distant Second Spiral Galaxy (monochrome, revealed during scroll flight) */}
+      {/* Second Distant Spiral Galaxy */}
       <group ref={secondGalaxyRef} position={[16, -9, -112]} rotation={[0.92, 0, -0.35]}>
         <points geometry={sgGeo}>
           <pointsMaterial
-            size={0.44}
+            size={0.42}
             map={starSprite}
-            alphaTest={0.02}
             vertexColors
             transparent
-            opacity={0.9}
+            opacity={0.92}
             depthWrite={false}
             blending={THREE.AdditiveBlending}
           />
@@ -1419,9 +1486,8 @@ function UniverseScene({
         <sprite scale={[22, 22, 1]}>
           <spriteMaterial
             map={radialGlowTex}
-            color="#ffffff"
             transparent
-            opacity={0.55}
+            opacity={0.72}
             depthWrite={false}
             blending={THREE.AdditiveBlending}
           />
@@ -1507,7 +1573,7 @@ export function CosmicUniverseCanvas({
   return (
     <div className="relative w-full h-full select-none overflow-hidden bg-black">
       <Canvas
-        camera={{ fov: 45, near: 0.1, far: 720, position: [0, 22, 58] }}
+        camera={{ fov: 45, near: 0.1, far: 600, position: [0, 22, 58] }}
         dpr={isSoftwareGl ? 1 : [1, 2]}
         gl={{
           antialias: !isSoftwareGl,
