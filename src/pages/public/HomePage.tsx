@@ -225,13 +225,6 @@ export function HomePage() {
                     {String(index + 1).padStart(2, '0')}
                   </span>
                   <div className="flex items-center gap-3">
-                    <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
-                      style={{
-                        backgroundColor: dotColor,
-                        boxShadow: `0 0 10px ${dotColor}aa`,
-                      }}
-                    />
                     <h3 className="font-display text-2xl sm:text-3xl font-normal text-white">
                       {planet.jobTitle}
                     </h3>
