@@ -28,6 +28,31 @@ interface AdminDataContextValue {
 
 const AdminDataContext = createContext<AdminDataContextValue | undefined>(undefined);
 
+function formatToastText(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('{')) return raw;
+  try {
+    const parsed = JSON.parse(trimmed) as { error?: string; path?: string | null };
+    const errMsg = (parsed.error || '').toLowerCase();
+    const pathLabel = parsed.path ? ` (${parsed.path})` : '';
+    if (errMsg.includes('permission') || errMsg.includes('insufficient')) {
+      return `صلاحيات Firestore غير كافية${pathLabel}: تأكد من نشر قواعد الأمان (firestore.rules) في مشروع Firebase الخاص بك.`;
+    }
+    if (errMsg.includes('quota')) {
+      return 'تم تجاوز الحد اليومي المجاني لقاعدة البيانات (Firestore Quota).';
+    }
+    if (errMsg.includes('offline') || errMsg.includes('unavailable')) {
+      return 'تعذر الاتصال بقاعدة بيانات Firestore. تحقق من الإنترنت أو إعدادات المشروع.';
+    }
+    if (parsed.error) {
+      return `خطأ في قاعدة البيانات${pathLabel}: ${parsed.error}`;
+    }
+  } catch {
+    // Keep original message if not valid JSON
+  }
+  return raw;
+}
+
 export function AdminDataProvider({ children }: { children: React.ReactNode }) {
   const { refreshPortfolio } = usePortfolio();
   const [bundle, setBundle] = useState<PortfolioBundle>(DEFAULT_DEMO_BUNDLE);
@@ -37,11 +62,12 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
   const [confirmBusy, setConfirmBusy] = useState(false);
 
   const showToast = useCallback((text: string, type: 'success' | 'error' | 'info' = 'success') => {
+    const formattedText = type === 'error' ? formatToastText(text) : text;
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    setToasts((prev) => [...prev, { id, type, text }]);
+    setToasts((prev) => [...prev, { id, type, text: formattedText }]);
     window.setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4200);
+    }, 5200);
   }, []);
 
   const refreshAdminData = useCallback(async () => {

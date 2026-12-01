@@ -114,8 +114,8 @@ export async function fetchPublicPortfolioBundle(): Promise<PortfolioBundle> {
       socialSnap,
     ] = await Promise.all([
       getDoc(doc(db, 'settings', 'general')),
-      getDocs(query(collection(db, 'planets'), where('visible', '==', true), orderBy('order', 'asc'))),
-      getDocs(query(collection(db, 'projects'), where('published', '==', true), orderBy('order', 'asc'))),
+      getDocs(query(collection(db, 'planets'), where('visible', '==', true))),
+      getDocs(query(collection(db, 'projects'), where('published', '==', true))),
       getDocs(query(collection(db, 'experience'), orderBy('order', 'asc'))),
       getDocs(query(collection(db, 'skills'), orderBy('order', 'asc'))),
       getDocs(query(collection(db, 'education'), orderBy('order', 'asc'))),
@@ -137,10 +137,17 @@ export async function fetchPublicPortfolioBundle(): Promise<PortfolioBundle> {
       ? (settingsSnap.data() as GeneralSettings)
       : { ...DEMO_SETTINGS, isDemo: false };
 
+    const planets = mapSnapshot<Planet>(planetsSnap.docs).sort(
+      (a, b) => (a.order ?? 0) - (b.order ?? 0)
+    );
+    const projects = mapSnapshot<Project>(projectsSnap.docs).sort(
+      (a, b) => (a.order ?? 0) - (b.order ?? 0)
+    );
+
     return {
       settings,
-      planets: mapSnapshot<Planet>(planetsSnap.docs),
-      projects: mapSnapshot<Project>(projectsSnap.docs),
+      planets,
+      projects,
       experience: mapSnapshot<Experience>(experienceSnap.docs),
       skills: mapSnapshot<Skill>(skillsSnap.docs),
       education: mapSnapshot<Education>(educationSnap.docs),
