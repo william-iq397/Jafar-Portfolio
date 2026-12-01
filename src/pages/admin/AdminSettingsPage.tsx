@@ -14,7 +14,7 @@ export function AdminSettingsPage() {
   const [interestsText, setInterestsText] = useState(bundle.settings.interests.join(', '));
   const [saving, setSaving] = useState(false);
 
-  usePageMetadata('General Settings — Portfolio Admin');
+  usePageMetadata('الإعدادات العامة — لوحة التحكم');
 
   useEffect(() => {
     setForm(bundle.settings);
@@ -24,11 +24,11 @@ export function AdminSettingsPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.ownerName.trim() || !form.initials.trim() || !form.headline.trim()) {
-      showToast('Owner name, initials, and headline are required.', 'error');
+      showToast('اسم المالك والأحرف الأولى والعنوان المهني حقول مطلوبة.', 'error');
       return;
     }
     if (!isSafeMediaOrWebUrl(form.profileImageUrl) || !isSafeMediaOrWebUrl(form.resumeUrl)) {
-      showToast('Profile image URL and Resume URL must be valid http/https or local paths.', 'error');
+      showToast('يجب أن يكون رابط الصورة الشخصية ورابط السيرة الذاتية بصيغة صحيحة.', 'error');
       return;
     }
 
@@ -44,9 +44,9 @@ export function AdminSettingsPage() {
         isDemo: false,
       });
       await refreshAdminData();
-      showToast('General settings saved to Firestore.');
+      showToast('تم حفظ الإعدادات العامة في قاعدة البيانات.');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to save settings.', 'error');
+      showToast(err instanceof Error ? err.message : 'فشل حفظ الإعدادات.', 'error');
     } finally {
       setSaving(false);
     }
@@ -55,19 +55,20 @@ export function AdminSettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-2xl font-semibold text-white">General Settings</h1>
+        <h1 className="text-2xl font-semibold text-white">الإعدادات العامة</h1>
         <p className="text-sm text-zinc-400 mt-1">
-          Configure owner identity, biography, resume PDF URL, location, and availability.
+          تعديل هوية صاحب الموقع، النبذة الشخصية، السيرة الذاتية PDF، الموقع، وحالة التوفر.
         </p>
       </div>
 
       <form
+        data-tour-id="tour-settings-form"
         onSubmit={handleSubmit}
         className="rounded-2xl border border-zinc-800 bg-[#0d0f17] p-6 sm:p-8 space-y-6"
       >
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="sm:col-span-2">
-            <label className="block text-xs font-mono text-zinc-400 mb-1.5">Owner Name *</label>
+            <label className="block text-xs text-zinc-400 mb-1.5">الاسم الكامل للمالك *</label>
             <input
               type="text"
               required
@@ -77,7 +78,7 @@ export function AdminSettingsPage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-mono text-zinc-400 mb-1.5">Initials / Logo *</label>
+            <label className="block text-xs text-zinc-400 mb-1.5">الأحرف الأولى / الشعار *</label>
             <input
               type="text"
               required
@@ -90,7 +91,7 @@ export function AdminSettingsPage() {
         </div>
 
         <div>
-          <label className="block text-xs font-mono text-zinc-400 mb-1.5">Professional Headline *</label>
+          <label className="block text-xs text-zinc-400 mb-1.5">المسمى / العنوان المهني الرئيسي *</label>
           <input
             type="text"
             required
@@ -101,7 +102,7 @@ export function AdminSettingsPage() {
         </div>
 
         <div>
-          <label className="block text-xs font-mono text-zinc-400 mb-1.5">Homepage Introduction</label>
+          <label className="block text-xs text-zinc-400 mb-1.5">المقدمة المختصرة في الصفحة الرئيسية</label>
           <textarea
             rows={2}
             value={form.introText}
@@ -111,7 +112,7 @@ export function AdminSettingsPage() {
         </div>
 
         <div>
-          <label className="block text-xs font-mono text-zinc-400 mb-1.5">Biography (About Page)</label>
+          <label className="block text-xs text-zinc-400 mb-1.5">السيرة الذاتية التفصيلية (قسم من أنا)</label>
           <textarea
             rows={5}
             value={form.bio}
@@ -122,24 +123,25 @@ export function AdminSettingsPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-[1fr_120px] gap-4 items-end">
           <div>
-            <label className="block text-xs font-mono text-zinc-400 mb-1.5">
-              Profile Image URL
+            <label className="block text-xs text-zinc-400 mb-1.5">
+              رابط الصورة الشخصية
             </label>
             <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
+                dir="ltr"
                 value={form.profileImageUrl}
                 onChange={(e) => setForm({ ...form, profileImageUrl: e.target.value })}
-                placeholder="https://... or upload an image"
-                className="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white focus:outline-none focus:border-amber-400/70"
+                placeholder="https://... أو ارفع صورة"
+                className="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left focus:outline-none focus:border-amber-400/70"
               />
               <MediaUploadButton
                 kind="image"
-                label="Upload Photo"
+                label="رفع صورة"
                 onUploaded={([url]) => {
                   if (url) {
                     setForm((prev) => ({ ...prev, profileImageUrl: url }));
-                    showToast('Profile image uploaded.');
+                    showToast('تم رفع الصورة الشخصية بنجاح.');
                   }
                 }}
                 onError={(msg) => showToast(msg, 'error')}
@@ -149,32 +151,33 @@ export function AdminSettingsPage() {
           <div className="w-28 h-20 rounded-xl overflow-hidden border border-zinc-800 bg-[#07080c]">
             <SafeImage
               src={form.profileImageUrl}
-              alt="Profile preview"
-              fallbackLabel="Preview"
+              alt="معاينة الصورة"
+              fallbackLabel="معاينة"
               className="w-full h-full object-cover"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-mono text-zinc-400 mb-1.5">
-            Resume / CV PDF URL (optional)
+          <label className="block text-xs text-zinc-400 mb-1.5">
+            ملف السيرة الذاتية PDF (اختياري)
           </label>
           <div className="flex flex-col sm:flex-row gap-2">
             <input
               type="text"
+              dir="ltr"
               value={form.resumeUrl}
               onChange={(e) => setForm({ ...form, resumeUrl: e.target.value })}
-              placeholder="https://... or upload a PDF"
-              className="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white focus:outline-none focus:border-amber-400/70"
+              placeholder="https://... أو ارفع ملف PDF"
+              className="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left focus:outline-none focus:border-amber-400/70"
             />
             <MediaUploadButton
               kind="raw"
-              label="Upload PDF"
+              label="رفع PDF"
               onUploaded={([url]) => {
                 if (url) {
                   setForm((prev) => ({ ...prev, resumeUrl: url }));
-                  showToast('Resume PDF uploaded.');
+                  showToast('تم رفع ملف السيرة الذاتية.');
                 }
               }}
               onError={(msg) => showToast(msg, 'error')}
@@ -184,7 +187,7 @@ export function AdminSettingsPage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
-            <label className="block text-xs font-mono text-zinc-400 mb-1.5">Location</label>
+            <label className="block text-xs text-zinc-400 mb-1.5">الموقع / المدينة</label>
             <input
               type="text"
               value={form.location}
@@ -193,7 +196,7 @@ export function AdminSettingsPage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-mono text-zinc-400 mb-1.5">Years Experience</label>
+            <label className="block text-xs text-zinc-400 mb-1.5">سنوات الخبرة</label>
             <input
               type="number"
               min={0}
@@ -204,7 +207,7 @@ export function AdminSettingsPage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-mono text-zinc-400 mb-1.5">Availability Status</label>
+            <label className="block text-xs text-zinc-400 mb-1.5">حالة التوفر</label>
             <input
               type="text"
               value={form.availability}
@@ -213,19 +216,20 @@ export function AdminSettingsPage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-mono text-zinc-400 mb-1.5">Contact Email</label>
+            <label className="block text-xs text-zinc-400 mb-1.5">البريد الإلكتروني للتواصل</label>
             <input
               type="email"
+              dir="ltr"
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white focus:outline-none focus:border-amber-400/70"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left focus:outline-none focus:border-amber-400/70"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-mono text-zinc-400 mb-1.5">
-            Personal Interests (comma separated)
+          <label className="block text-xs text-zinc-400 mb-1.5">
+            الاهتمامات الشخصية (مفصولة بفاصلة إنجليزية ,)
           </label>
           <input
             type="text"
@@ -242,7 +246,7 @@ export function AdminSettingsPage() {
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-zinc-100 text-zinc-950 text-sm font-medium hover:bg-white disabled:opacity-50"
           >
             <Save className="w-4 h-4" />
-            <span>{saving ? 'Saving...' : 'Save General Settings'}</span>
+            <span>{saving ? 'جارٍ الحفظ...' : 'حفظ الإعدادات العامة'}</span>
           </button>
         </div>
       </form>

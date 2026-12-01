@@ -20,11 +20,11 @@ const PLANET_COLOR_PALETTE = [
 ];
 
 const BUILTIN_TEXTURE_PRESETS = [
-  { label: 'Obsidian Ridge Surface', url: '/src/assets/images/planet_equirect_solis_1796041057729.jpg' },
-  { label: 'Banded Ice Giant', url: '/src/assets/images/planet_equirect_vespera_1796041058972.jpg' },
-  { label: 'Cratered Basalt World', url: '/src/assets/images/planet_equirect_kaelis_1796041059389.jpg' },
-  { label: 'Glacial Rift Surface', url: '/src/assets/images/planet_equirect_nereus_1796041058962.jpg' },
-  { label: 'Canyon & Dune World', url: '/src/assets/images/planet_equirect_lyra_1796041059566.jpg' },
+  { label: 'سطح صخري داكن', url: '/src/assets/images/planet_equirect_solis_1796041057729.jpg' },
+  { label: 'عملاق جليدي مخطط', url: '/src/assets/images/planet_equirect_vespera_1796041058972.jpg' },
+  { label: 'كوكب بازلتي بفوهات', url: '/src/assets/images/planet_equirect_kaelis_1796041059389.jpg' },
+  { label: 'سطح جليدي متصدع', url: '/src/assets/images/planet_equirect_nereus_1796041058962.jpg' },
+  { label: 'كوكب الكثبان والأخاديد', url: '/src/assets/images/planet_equirect_lyra_1796041059566.jpg' },
 ];
 
 const EMPTY_PLANET: Omit<Planet, 'id'> = {
@@ -52,7 +52,7 @@ export function AdminPlanetsPage() {
   const [highlightsText, setHighlightsText] = useState('');
   const [saving, setSaving] = useState(false);
 
-  usePageMetadata('Titles & Planets — Portfolio Admin');
+  usePageMetadata('المسميات والمدارات — لوحة التحكم');
 
   const activeCount = useMemo(
     () => bundle.planets.filter((p) => p.visible).length,
@@ -103,15 +103,15 @@ export function AdminPlanetsPage() {
     e.preventDefault();
 
     if (!form.jobTitle.trim()) {
-      showToast('Professional job title is required.', 'error');
+      showToast('المسمى الوظيفي مطلوب.', 'error');
       return;
     }
     if (!isValidHexColor(form.color)) {
-      showToast('Planet color must be a valid 6-digit hex code (e.g. #e8a468).', 'error');
+      showToast('يجب إدخال لون كوكب بصيغة Hex صحيحة (مثل #e8a468).', 'error');
       return;
     }
     if (!isSafeMediaOrWebUrl(form.textureUrl)) {
-      showToast('Texture URL must be a valid http/https URL or local static path.', 'error');
+      showToast('يجب أن يكون رابط الخامة بصيغة http/https أو مسار محلي صالح.', 'error');
       return;
     }
 
@@ -125,9 +125,9 @@ export function AdminPlanetsPage() {
       await savePlanet({ ...form, name: resolvedName, highlights }, editingId || undefined);
       await refreshAdminData();
       setDrawerOpen(false);
-      showToast(editingId ? 'Title & orbit updated.' : 'New title & orbiting planet created.');
+      showToast(editingId ? 'تم تحديث المسمى والمدار.' : 'تم إنشاء المسمى والكوكب الجديد.');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to save planet.', 'error');
+      showToast(err instanceof Error ? err.message : 'فشل حفظ الكوكب.', 'error');
     } finally {
       setSaving(false);
     }
@@ -135,13 +135,13 @@ export function AdminPlanetsPage() {
 
   const handleDelete = (planet: Planet) => {
     requestConfirm({
-      title: `Delete "${planet.jobTitle}"?`,
-      message: 'This permanently removes this title and its orbiting planet from Firestore. Linked projects will remain until reassigned.',
-      confirmLabel: 'Delete Title',
+      title: `حذف "${planet.jobTitle}"؟`,
+      message: 'سيتم حذف هذا المسمى وكوكبه المداري نهائياً من قاعدة البيانات. ستبقى المشاريع المرتبطة حتى تعيد ربطها.',
+      confirmLabel: 'حذف المسمى',
       onConfirm: async () => {
         await deletePortfolioDocument('planets', planet.id);
         await refreshAdminData();
-        showToast(`${planet.jobTitle} deleted.`);
+        showToast(`تم حذف ${planet.jobTitle}.`);
       },
     });
   };
@@ -150,53 +150,54 @@ export function AdminPlanetsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-semibold text-white">Titles &amp; Orbits</h1>
+          <h1 className="text-2xl font-semibold text-white">المسميات والمدارات</h1>
           <p className="text-sm text-zinc-400 mt-1">
-            Add, edit, or remove any professional title ({activeCount} active orbits in the universe).
+            أضف أو عدّل أي مسمى وظيفي ليظهر ككوكب يدور حول الثقب الأسود ({activeCount} مداراً نشطاً).
           </p>
         </div>
 
         <button
           type="button"
+          data-tour-id="tour-planets-add"
           onClick={openCreate}
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-100 text-zinc-950 text-xs font-medium hover:bg-white whitespace-nowrap shrink-0"
         >
           <Plus className="w-4 h-4" />
-          <span>Add Title / Planet</span>
+          <span>إضافة مسمى / كوكب</span>
         </button>
       </div>
 
       {/* Search */}
       <div className="relative max-w-sm">
-        <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <Search className="w-4 h-4 text-zinc-500 absolute right-3.5 top-1/2 -translate-y-1/2" />
         <input
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search titles..."
-          className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-zinc-800 bg-[#0d0f17] text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-amber-400/70"
+          placeholder="ابحث في المسميات..."
+          className="w-full ps-10 pe-4 py-2.5 rounded-xl border border-zinc-800 bg-[#0d0f17] text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-amber-400/70"
         />
       </div>
 
       {/* Table */}
       <div className="rounded-2xl border border-zinc-800 bg-[#0d0f17] overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full text-right border-collapse">
             <thead>
-              <tr className="border-b border-zinc-800 text-[11px] font-mono text-zinc-500 uppercase">
-                <th className="py-3.5 px-4">Order</th>
-                <th className="py-3.5 px-4">Title &amp; Planet Color</th>
-                <th className="py-3.5 px-4">Orbit</th>
-                <th className="py-3.5 px-4">Projects</th>
-                <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-4 text-right">Actions</th>
+              <tr className="border-b border-zinc-800 text-[11px] text-zinc-500">
+                <th className="py-3.5 px-4">الترتيب</th>
+                <th className="py-3.5 px-4">المسمى ولون الكوكب</th>
+                <th className="py-3.5 px-4">المدار</th>
+                <th className="py-3.5 px-4">المشاريع</th>
+                <th className="py-3.5 px-4">الحالة</th>
+                <th className="py-3.5 px-4 text-left">إجراءات</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800/80 text-sm">
               {filtered.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-10 text-center text-zinc-500">
-                    No titles configured yet. Click &ldquo;Add Title / Planet&rdquo; to create an orbit.
+                    لا توجد مسميات مضافة بعد. اضغط &ldquo;إضافة مسمى / كوكب&rdquo; لإنشاء مدار جديد.
                   </td>
                 </tr>
               ) : (
@@ -221,7 +222,7 @@ export function AdminPlanetsPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 font-mono text-xs text-zinc-400 tabular-nums">
+                      <td dir="ltr" className="py-3.5 px-4 font-mono text-xs text-zinc-400 tabular-nums text-right">
                         R {planet.orbitRadius} · v {planet.orbitSpeed}
                       </td>
                       <td className="py-3.5 px-4 font-mono text-xs text-zinc-300 tabular-nums">
@@ -229,15 +230,15 @@ export function AdminPlanetsPage() {
                       </td>
                       <td className="py-3.5 px-4 text-xs">
                         <span className={planet.visible ? 'text-emerald-400' : 'text-zinc-500'}>
-                          {planet.visible ? 'Active Orbit' : 'Hidden'}
+                          {planet.visible ? 'مدار نشط' : 'مخفي'}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="py-3.5 px-4 text-left">
                         <div className="inline-flex items-center gap-2">
                           <button
                             type="button"
                             onClick={() => openEdit(planet)}
-                            aria-label={`Edit ${planet.jobTitle}`}
+                            aria-label={`تعديل ${planet.jobTitle}`}
                             className="p-2 rounded-lg border border-zinc-800 text-zinc-300 hover:text-white hover:border-zinc-600"
                           >
                             <Pencil className="w-3.5 h-3.5" />
@@ -245,7 +246,7 @@ export function AdminPlanetsPage() {
                           <button
                             type="button"
                             onClick={() => handleDelete(planet)}
-                            aria-label={`Delete ${planet.jobTitle}`}
+                            aria-label={`حذف ${planet.jobTitle}`}
                             className="p-2 rounded-lg border border-zinc-800 text-rose-400 hover:bg-rose-500/10"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -266,8 +267,8 @@ export function AdminPlanetsPage() {
         <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 overflow-y-auto">
           <div className="max-w-2xl w-full rounded-2xl border border-zinc-800 bg-[#0d0f17] p-6 sm:p-8 my-8 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="font-display text-xl font-semibold text-white">
-                {editingId ? 'Edit Title & Orbit' : 'Add Title & Orbit'}
+              <h2 className="text-xl font-semibold text-white">
+                {editingId ? 'تعديل المسمى والمدار' : 'إضافة مسمى ومدار'}
               </h2>
               <button
                 type="button"
@@ -281,25 +282,25 @@ export function AdminPlanetsPage() {
             <form onSubmit={handleSave} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-mono text-zinc-400 mb-1.5">
-                    Professional Job Title *
+                  <label className="block text-xs text-zinc-400 mb-1.5">
+                    المسمى الوظيفي *
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Film Director, Art Director"
+                    placeholder="مثال: مخرج أفلام، مدير إبداعي"
                     value={form.jobTitle}
                     onChange={(e) => setForm({ ...form, jobTitle: e.target.value })}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-mono text-zinc-400 mb-1.5">
-                    Internal Label (optional)
+                  <label className="block text-xs text-zinc-400 mb-1.5">
+                    التسمية الداخلية (اختياري)
                   </label>
                   <input
                     type="text"
-                    placeholder="Defaults to job title"
+                    placeholder="تستخدم المسمى الوظيفي تلقائياً"
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white"
@@ -308,7 +309,7 @@ export function AdminPlanetsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-mono text-zinc-400 mb-1.5">Description</label>
+                <label className="block text-xs text-zinc-400 mb-1.5">الوصف</label>
                 <textarea
                   rows={3}
                   value={form.description}
@@ -319,7 +320,7 @@ export function AdminPlanetsPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
                 <div>
-                  <label className="block text-xs font-mono text-zinc-400 mb-1.5">Planet Color (Hex) *</label>
+                  <label className="block text-xs text-zinc-400 mb-1.5">لون الكوكب (Hex) *</label>
                   <div className="flex items-center gap-2">
                     <input
                       type="color"
@@ -329,15 +330,16 @@ export function AdminPlanetsPage() {
                     />
                     <input
                       type="text"
+                      dir="ltr"
                       value={form.color}
                       onChange={(e) => setForm({ ...form, color: e.target.value })}
-                      className="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm font-mono text-white"
+                      className="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm font-mono text-white text-left"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-mono text-zinc-400 mb-1.5">
-                    Surface Map Preset
+                  <label className="block text-xs text-zinc-400 mb-1.5">
+                    خامة السطح الجاهزة
                   </label>
                   <select
                     value={
@@ -352,7 +354,7 @@ export function AdminPlanetsPage() {
                     }}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white"
                   >
-                    <option value="">Custom Texture URL</option>
+                    <option value="">رابط خامة مخصص</option>
                     {BUILTIN_TEXTURE_PRESETS.map((preset) => (
                       <option key={preset.url} value={preset.url}>
                         {preset.label}
@@ -363,24 +365,25 @@ export function AdminPlanetsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-mono text-zinc-400 mb-1.5">
-                  Equirectangular Texture URL
+                <label className="block text-xs text-zinc-400 mb-1.5">
+                  رابط خريطة سطح الكوكب
                 </label>
                 <div className="flex flex-col sm:flex-row gap-2">
                   <input
                     type="text"
+                    dir="ltr"
                     value={form.textureUrl}
                     onChange={(e) => setForm({ ...form, textureUrl: e.target.value })}
-                    placeholder="https://... or upload a texture"
-                    className="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white"
+                    placeholder="https://... أو ارفع صورة خامة"
+                    className="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left"
                   />
                   <MediaUploadButton
                     kind="image"
-                    label="Upload Texture"
+                    label="رفع خامة"
                     onUploaded={([url]) => {
                       if (url) {
                         setForm((prev) => ({ ...prev, textureUrl: url }));
-                        showToast('Texture image uploaded.');
+                        showToast('تم رفع صورة الخامة بنجاح.');
                       }
                     }}
                     onError={(msg) => showToast(msg, 'error')}
@@ -390,13 +393,13 @@ export function AdminPlanetsPage() {
 
               {form.textureUrl && (
                 <div className="h-24 w-48 rounded-xl overflow-hidden border border-zinc-800">
-                  <SafeImage src={form.textureUrl} alt="Texture preview" className="w-full h-full object-cover" />
+                  <SafeImage src={form.textureUrl} alt="معاينة الخامة" className="w-full h-full object-cover" />
                 </div>
               )}
 
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                 <div>
-                  <label className="block text-xs font-mono text-zinc-400 mb-1">Radius</label>
+                  <label className="block text-xs text-zinc-400 mb-1">نصف القطر</label>
                   <input
                     type="number"
                     step="0.5"
@@ -408,7 +411,7 @@ export function AdminPlanetsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-mono text-zinc-400 mb-1">Speed</label>
+                  <label className="block text-xs text-zinc-400 mb-1">السرعة</label>
                   <input
                     type="number"
                     step="0.01"
@@ -420,7 +423,7 @@ export function AdminPlanetsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-mono text-zinc-400 mb-1">Start Angle</label>
+                  <label className="block text-xs text-zinc-400 mb-1">زاوية البداية</label>
                   <input
                     type="number"
                     step="0.1"
@@ -432,7 +435,7 @@ export function AdminPlanetsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-mono text-zinc-400 mb-1">Size</label>
+                  <label className="block text-xs text-zinc-400 mb-1">الحجم</label>
                   <input
                     type="number"
                     step="0.1"
@@ -444,7 +447,7 @@ export function AdminPlanetsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-mono text-zinc-400 mb-1">Order</label>
+                  <label className="block text-xs text-zinc-400 mb-1">الترتيب</label>
                   <input
                     type="number"
                     min={1}
@@ -457,8 +460,8 @@ export function AdminPlanetsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-mono text-zinc-400 mb-1.5">
-                  Key Highlights (one per line)
+                <label className="block text-xs text-zinc-400 mb-1.5">
+                  أبرز النقاط والمميزات (سطر لكل نقطة)
                 </label>
                 <textarea
                   rows={3}
@@ -475,7 +478,7 @@ export function AdminPlanetsPage() {
                     checked={form.hasRings}
                     onChange={(e) => setForm({ ...form, hasRings: e.target.checked })}
                   />
-                  <span>Planetary Rings</span>
+                  <span>حلقات حول الكوكب</span>
                 </label>
                 <label className="inline-flex items-center gap-2 text-sm text-zinc-300 cursor-pointer">
                   <input
@@ -483,7 +486,7 @@ export function AdminPlanetsPage() {
                     checked={form.visible}
                     onChange={(e) => setForm({ ...form, visible: e.target.checked })}
                   />
-                  <span>Visible Orbit in Universe</span>
+                  <span>إظهار المدار في الموقع</span>
                 </label>
               </div>
 
@@ -493,14 +496,14 @@ export function AdminPlanetsPage() {
                   onClick={() => setDrawerOpen(false)}
                   className="px-4 py-2 rounded-xl border border-zinc-700 text-xs font-medium text-zinc-300"
                 >
-                  Cancel
+                  إلغاء
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
                   className="px-5 py-2 rounded-xl bg-zinc-100 text-zinc-950 text-xs font-medium hover:bg-white disabled:opacity-50"
                 >
-                  {saving ? 'Saving...' : 'Save Title & Orbit'}
+                  {saving ? 'جارٍ الحفظ...' : 'حفظ المسمى والمدار'}
                 </button>
               </div>
             </form>

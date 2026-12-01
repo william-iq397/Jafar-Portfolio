@@ -51,7 +51,7 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
       setBundle(data);
       await refreshPortfolio();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to load Firestore records.';
+      const msg = err instanceof Error ? err.message : 'تعذر تحميل البيانات من Firestore.';
       showToast(msg, 'error');
     } finally {
       setLoading(false);
@@ -91,8 +91,9 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
 
       {/* Toast Stack */}
       <div
+        dir="rtl"
         aria-live="polite"
-        className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"
+        className="fixed bottom-5 left-5 z-[80] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"
       >
         {toasts.map((toast) => (
           <div
@@ -113,12 +114,13 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
       {/* Confirmation Modal */}
       {confirmState?.open && (
         <div
-          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+          dir="rtl"
+          className="fixed inset-0 z-[80] bg-black/75 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
         >
           <div className="max-w-md w-full rounded-2xl border border-zinc-800 bg-[#0d0f17] p-6 shadow-2xl">
-            <h2 className="font-display text-lg font-semibold text-white mb-2">
+            <h2 className="text-lg font-semibold text-white mb-2">
               {confirmState.title}
             </h2>
             <p className="text-sm text-zinc-400 leading-relaxed mb-6">{confirmState.message}</p>
@@ -129,7 +131,7 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
                 onClick={() => setConfirmState(null)}
                 className="px-4 py-2 rounded-lg border border-zinc-700 text-xs font-medium text-zinc-300 hover:text-white"
               >
-                Cancel
+                إلغاء
               </button>
               <button
                 type="button"
@@ -137,7 +139,7 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
                 onClick={() => void handleConfirm()}
                 className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-medium text-white disabled:opacity-50"
               >
-                {confirmBusy ? 'Processing...' : confirmState.confirmLabel}
+                {confirmBusy ? 'جارٍ التنفيذ...' : confirmState.confirmLabel}
               </button>
             </div>
           </div>

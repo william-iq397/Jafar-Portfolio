@@ -9,10 +9,10 @@ export function AdminAuthGuard({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#07080c] text-zinc-200 flex items-center justify-center p-6">
+      <div dir="rtl" className="min-h-screen bg-[#07080c] text-zinc-200 flex items-center justify-center p-6">
         <div className="text-center space-y-3">
           <div className="w-8 h-8 rounded-full border-2 border-zinc-700 border-t-amber-400 animate-spin mx-auto" />
-          <p className="text-xs font-mono text-zinc-400">Verifying administrator session...</p>
+          <p className="text-xs text-zinc-400">جارٍ التحقق من جلسة المشرف...</p>
         </div>
       </div>
     );
@@ -20,11 +20,11 @@ export function AdminAuthGuard({ children }: { children: React.ReactNode }) {
 
   if (!isConfigured) {
     return (
-      <div className="min-h-screen bg-[#07080c] text-zinc-100 flex items-center justify-center p-6">
+      <div dir="rtl" className="min-h-screen bg-[#07080c] text-zinc-100 flex items-center justify-center p-6">
         <div className="max-w-md w-full rounded-2xl border border-zinc-800 bg-[#0d0f17] p-8">
-          <h1 className="font-display text-xl font-semibold mb-2">Firebase Not Configured</h1>
+          <h1 className="text-xl font-semibold mb-2">إعدادات Firebase غير مكتملة</h1>
           <p className="text-sm text-zinc-400 leading-relaxed mb-6">
-            Add your Firebase Spark web configuration environment variables (<code className="text-zinc-200">VITE_FIREBASE_*</code>) or connect Firebase to enable administrator authentication.
+            يرجى إضافة متغيرات إعداد Firebase (<code className="text-zinc-200 font-mono" dir="ltr">VITE_FIREBASE_*</code>) لتفعيل تسجيل دخول المشرف.
           </p>
         </div>
       </div>
@@ -37,12 +37,12 @@ export function AdminAuthGuard({ children }: { children: React.ReactNode }) {
 
   if (!isAdmin) {
     return (
-      <div className="min-h-screen bg-[#07080c] text-zinc-100 flex items-center justify-center p-6">
+      <div dir="rtl" className="min-h-screen bg-[#07080c] text-zinc-100 flex items-center justify-center p-6">
         <div className="max-w-md w-full rounded-2xl border border-rose-500/30 bg-[#0d0f17] p-8">
           <ShieldAlert className="w-8 h-8 text-rose-400 mb-4" />
-          <h1 className="font-display text-xl font-semibold mb-2">Administrator Access Required</h1>
+          <h1 className="text-xl font-semibold mb-2">صلاحية المشرف مطلوبة</h1>
           <p className="text-sm text-zinc-400 leading-relaxed mb-6">
-            Signed in as <span className="text-zinc-200 font-mono">{user.email}</span>, which is not authorized in the portfolio administrator allowlist.
+            تم تسجيل الدخول بحساب <span className="text-zinc-200 font-mono" dir="ltr">{user.email}</span>، وهو غير مصرح له بالدخول إلى لوحة التحكم.
           </p>
           <button
             type="button"
@@ -50,7 +50,7 @@ export function AdminAuthGuard({ children }: { children: React.ReactNode }) {
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-zinc-100 text-zinc-950 text-sm font-medium hover:bg-white transition-colors"
           >
             <LogOut className="w-4 h-4" />
-            <span>Sign Out</span>
+            <span>تسجيل الخروج</span>
           </button>
         </div>
       </div>

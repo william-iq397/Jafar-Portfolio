@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Lock, LogIn } from 'lucide-react';
+import { ArrowRight, Lock, LogIn } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { usePageMetadata } from '../../context/PortfolioContext';
 
@@ -10,7 +10,7 @@ export function AdminLoginPage() {
   const location = useLocation();
   const fromPath = (location.state as { from?: string } | null)?.from || '/admin';
 
-  usePageMetadata('Admin Login — Portfolio Console');
+  usePageMetadata('تسجيل دخول المشرف — لوحة التحكم');
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -26,18 +26,18 @@ export function AdminLoginPage() {
   const mapAuthError = (err: unknown): string => {
     const code = (err as { code?: string })?.code || '';
     if (code === 'auth/operation-not-allowed') {
-      return 'Email/Password sign-in is not enabled in Firebase Authentication Console yet. Enable it under Authentication → Sign-in method, or sign in with Google below.';
+      return 'تسجيل الدخول بالبريد وكلمة المرور غير مفعّل في Firebase Authentication حالياً.';
     }
     if (code === 'auth/user-not-found' || code === 'auth/invalid-credential') {
-      return 'Invalid credentials or admin account not yet created in Firebase Authentication Console.';
+      return 'بيانات الدخول غير صحيحة أو لم يتم إنشاء حساب المشرف بعد.';
     }
     if (code === 'auth/too-many-requests') {
-      return 'Too many attempts. Please wait a moment and try again.';
+      return 'محاولات متكررة كثيرة. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.';
     }
     if (code === 'auth/popup-closed-by-user') {
-      return 'Google sign-in popup was closed before completion.';
+      return 'تم إغلاق نافذة تسجيل الدخول قبل إتمام العملية.';
     }
-    return err instanceof Error ? err.message : 'Unable to sign in.';
+    return err instanceof Error ? err.message : 'تعذر تسجيل الدخول.';
   };
 
   const handleEmailSubmit = async (e: React.FormEvent) => {
@@ -68,14 +68,14 @@ export function AdminLoginPage() {
   // };
 
   return (
-    <div className="min-h-screen bg-[#07080c] text-zinc-100 flex flex-col justify-center items-center p-5">
+    <div dir="rtl" className="min-h-screen bg-[#07080c] text-zinc-100 flex flex-col justify-center items-center p-5">
       <div className="w-full max-w-md">
         <Link
           to="/"
-          className="inline-flex items-center gap-2 text-xs font-mono text-zinc-400 hover:text-white mb-6 transition-colors"
+          className="inline-flex items-center gap-2 text-xs text-zinc-400 hover:text-white mb-6 transition-colors"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to Portfolio</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+          <span>العودة إلى الموقع</span>
         </Link>
 
         <div className="rounded-2xl border border-zinc-800 bg-[#0d0f17] p-7 sm:p-8 shadow-2xl">
@@ -84,16 +84,16 @@ export function AdminLoginPage() {
               <Lock className="w-4 h-4 text-amber-300" />
             </div>
             <div>
-              <h1 className="font-display text-xl font-semibold text-white">
-                Administrator Console
+              <h1 className="text-xl font-semibold text-white">
+                لوحة تحكم المشرف
               </h1>
-              <p className="text-xs text-zinc-400">Restricted access · No public registration</p>
+              <p className="text-xs text-zinc-400">دخول مخصص للمالك · إدارة محتوى الموقع</p>
             </div>
           </div>
 
           {!isConfigured && (
             <div className="mb-5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-200 leading-relaxed">
-              Firebase configuration is missing. Configure <code className="font-mono">VITE_FIREBASE_*</code> environment variables before signing in.
+              إعدادات Firebase مفقودة. يرجى ضبط متغيرات <code className="font-mono" dir="ltr">VITE_FIREBASE_*</code> قبل تسجيل الدخول.
             </div>
           )}
 
@@ -105,34 +105,36 @@ export function AdminLoginPage() {
 
           <form onSubmit={handleEmailSubmit} className="space-y-4">
             <div>
-              <label htmlFor="admin-email" className="block text-xs font-mono text-zinc-400 mb-1.5">
-                Administrator Email
+              <label htmlFor="admin-email" className="block text-xs text-zinc-400 mb-1.5">
+                البريد الإلكتروني للمشرف
               </label>
               <input
                 id="admin-email"
                 type="email"
                 required
+                dir="ltr"
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="jafar@admin.com"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-amber-400/70"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left placeholder:text-zinc-600 focus:outline-none focus:border-amber-400/70"
               />
             </div>
 
             <div>
-              <label htmlFor="admin-password" className="block text-xs font-mono text-zinc-400 mb-1.5">
-                Password
+              <label htmlFor="admin-password" className="block text-xs text-zinc-400 mb-1.5">
+                كلمة المرور
               </label>
               <input
                 id="admin-password"
                 type="password"
                 required
+                dir="ltr"
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter password"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-amber-400/70"
+                placeholder="أدخل كلمة المرور"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left placeholder:text-zinc-600 focus:outline-none focus:border-amber-400/70"
               />
             </div>
 
@@ -142,7 +144,7 @@ export function AdminLoginPage() {
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-100 text-zinc-950 text-sm font-medium hover:bg-white disabled:opacity-50 transition-colors"
             >
               <LogIn className="w-4 h-4" />
-              <span>{submitting ? 'Signing in...' : 'Sign In with Email'}</span>
+              <span>{submitting ? 'جارٍ تسجيل الدخول...' : 'تسجيل الدخول'}</span>
             </button>
           </form>
 

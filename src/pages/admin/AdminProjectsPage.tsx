@@ -35,7 +35,7 @@ export function AdminProjectsPage() {
   const [galleryText, setGalleryText] = useState('');
   const [saving, setSaving] = useState(false);
 
-  usePageMetadata('Projects Management — Portfolio Admin');
+  usePageMetadata('إدارة المشاريع — لوحة التحكم');
 
   const planetNameById = useMemo(() => {
     const map: Record<string, string> = {};
@@ -80,7 +80,7 @@ export function AdminProjectsPage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.title.trim() || !form.shortDescription.trim()) {
-      showToast('Title and short description are required.', 'error');
+      showToast('عنوان المشروع والوصف المختصر حقول مطلوبة.', 'error');
       return;
     }
 
@@ -91,7 +91,7 @@ export function AdminProjectsPage() {
 
     const urlsToCheck = [form.coverImageUrl, form.videoUrl, form.liveUrl, form.githubUrl, ...galleryUrls];
     if (urlsToCheck.some((u) => !isSafeMediaOrWebUrl(u))) {
-      showToast('One or more URLs have an invalid or unsafe format.', 'error');
+      showToast('أحد الروابط المدخلة غير صالح أو غير آمن.', 'error');
       return;
     }
 
@@ -105,9 +105,9 @@ export function AdminProjectsPage() {
       await saveProject({ ...form, technologies, galleryUrls }, editingId || undefined);
       await refreshAdminData();
       setDrawerOpen(false);
-      showToast(editingId ? 'Project updated.' : 'Project created.');
+      showToast(editingId ? 'تم تحديث المشروع.' : 'تم إنشاء المشروع بنجاح.');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to save project.', 'error');
+      showToast(err instanceof Error ? err.message : 'فشل حفظ المشروع.', 'error');
     } finally {
       setSaving(false);
     }
@@ -115,13 +115,13 @@ export function AdminProjectsPage() {
 
   const handleDelete = (project: Project) => {
     requestConfirm({
-      title: `Delete ${project.title}?`,
-      message: 'This permanently deletes the project from Firestore.',
-      confirmLabel: 'Delete Project',
+      title: `حذف "${project.title}"؟`,
+      message: 'سيتم حذف هذا المشروع نهائياً من قاعدة البيانات.',
+      confirmLabel: 'حذف المشروع',
       onConfirm: async () => {
         await deletePortfolioDocument('projects', project.id);
         await refreshAdminData();
-        showToast('Project deleted.');
+        showToast('تم حذف المشروع.');
       },
     });
   };
@@ -130,50 +130,51 @@ export function AdminProjectsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-semibold text-white">Projects</h1>
+          <h1 className="text-2xl font-semibold text-white">المشاريع</h1>
           <p className="text-sm text-zinc-400 mt-1">
-            Create and edit case studies with cover images, gallery URLs, and video embeds.
+            إنشاء وتعديل المشاريع مع صور الغلاف، معرض الصور، والفيديو التعريفي.
           </p>
         </div>
 
         <button
           type="button"
+          data-tour-id="tour-projects-add"
           onClick={openCreate}
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-100 text-zinc-950 text-xs font-medium hover:bg-white whitespace-nowrap shrink-0"
         >
           <Plus className="w-4 h-4" />
-          <span>Add Project</span>
+          <span>إضافة مشروع</span>
         </button>
       </div>
 
       <div className="relative max-w-sm">
-        <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <Search className="w-4 h-4 text-zinc-500 absolute right-3.5 top-1/2 -translate-y-1/2" />
         <input
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search projects..."
-          className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-zinc-800 bg-[#0d0f17] text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-amber-400/70"
+          placeholder="ابحث في المشاريع..."
+          className="w-full ps-10 pe-4 py-2.5 rounded-xl border border-zinc-800 bg-[#0d0f17] text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-amber-400/70"
         />
       </div>
 
       <div className="rounded-2xl border border-zinc-800 bg-[#0d0f17] overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full text-right border-collapse">
             <thead>
-              <tr className="border-b border-zinc-800 text-[11px] font-mono text-zinc-500 uppercase">
-                <th className="py-3.5 px-4">Project</th>
-                <th className="py-3.5 px-4">Planet</th>
-                <th className="py-3.5 px-4">Category</th>
-                <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-4 text-right">Actions</th>
+              <tr className="border-b border-zinc-800 text-[11px] text-zinc-500">
+                <th className="py-3.5 px-4">المشروع</th>
+                <th className="py-3.5 px-4">الكوكب / التخصص</th>
+                <th className="py-3.5 px-4">التصنيف</th>
+                <th className="py-3.5 px-4">الحالة</th>
+                <th className="py-3.5 px-4 text-left">إجراءات</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800/80 text-sm">
               {filtered.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-10 text-center text-zinc-500">
-                    No projects found.
+                    لا توجد مشاريع مطابقة.
                   </td>
                 </tr>
               ) : (
@@ -198,16 +199,16 @@ export function AdminProjectsPage() {
                     <td className="py-3.5 px-4 text-xs text-zinc-400">{proj.category || '—'}</td>
                     <td className="py-3.5 px-4 text-xs">
                       <span className={proj.published ? 'text-emerald-400' : 'text-zinc-500'}>
-                        {proj.published ? 'Published' : 'Draft'}
+                        {proj.published ? 'منشور' : 'مسودة'}
                       </span>
-                      {proj.featured && <span className="text-amber-300 ml-2">· Featured</span>}
+                      {proj.featured && <span className="text-amber-300 ms-2">· مميز</span>}
                     </td>
-                    <td className="py-3.5 px-4 text-right">
+                    <td className="py-3.5 px-4 text-left">
                       <div className="inline-flex items-center gap-2">
                         <button
                           type="button"
                           onClick={() => openEdit(proj)}
-                          aria-label={`Edit ${proj.title}`}
+                          aria-label={`تعديل ${proj.title}`}
                           className="p-2 rounded-lg border border-zinc-800 text-zinc-300 hover:text-white"
                         >
                           <Pencil className="w-3.5 h-3.5" />
@@ -215,7 +216,7 @@ export function AdminProjectsPage() {
                         <button
                           type="button"
                           onClick={() => handleDelete(proj)}
-                          aria-label={`Delete ${proj.title}`}
+                          aria-label={`حذف ${proj.title}`}
                           className="p-2 rounded-lg border border-zinc-800 text-rose-400 hover:bg-rose-500/10"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -234,8 +235,8 @@ export function AdminProjectsPage() {
         <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 overflow-y-auto">
           <div className="max-w-3xl w-full rounded-2xl border border-zinc-800 bg-[#0d0f17] p-6 sm:p-8 my-8 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="font-display text-xl font-semibold text-white">
-                {editingId ? 'Edit Project' : 'Create Project'}
+              <h2 className="text-xl font-semibold text-white">
+                {editingId ? 'تعديل المشروع' : 'إضافة مشروع جديد'}
               </h2>
               <button type="button" onClick={() => setDrawerOpen(false)} className="p-2 text-zinc-400 hover:text-white">
                 <X className="w-4 h-4" />
@@ -245,7 +246,7 @@ export function AdminProjectsPage() {
             <form onSubmit={handleSave} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-mono text-zinc-400 mb-1.5">Title *</label>
+                  <label className="block text-xs text-zinc-400 mb-1.5">عنوان المشروع *</label>
                   <input
                     type="text"
                     required
@@ -255,7 +256,7 @@ export function AdminProjectsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-mono text-zinc-400 mb-1.5">Related Planet *</label>
+                  <label className="block text-xs text-zinc-400 mb-1.5">الكوكب المرتبط *</label>
                   <select
                     value={form.planetId}
                     onChange={(e) => setForm({ ...form, planetId: e.target.value })}
@@ -271,7 +272,7 @@ export function AdminProjectsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-mono text-zinc-400 mb-1.5">Short Description *</label>
+                <label className="block text-xs text-zinc-400 mb-1.5">وصف مختصر *</label>
                 <textarea
                   rows={2}
                   required
@@ -282,7 +283,7 @@ export function AdminProjectsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-mono text-zinc-400 mb-1.5">Detailed Case Study</label>
+                <label className="block text-xs text-zinc-400 mb-1.5">تفاصيل المشروع الكاملة</label>
                 <textarea
                   rows={4}
                   value={form.detailedDescription}
@@ -293,22 +294,23 @@ export function AdminProjectsPage() {
 
               <div className="grid grid-cols-1 md:grid-cols-[1fr_160px] gap-4 items-end">
                 <div>
-                  <label className="block text-xs font-mono text-zinc-400 mb-1.5">Cover Image URL</label>
+                  <label className="block text-xs text-zinc-400 mb-1.5">صورة الغلاف</label>
                   <div className="flex flex-col sm:flex-row gap-2">
                     <input
                       type="text"
+                      dir="ltr"
                       value={form.coverImageUrl}
                       onChange={(e) => setForm({ ...form, coverImageUrl: e.target.value })}
-                      placeholder="https://... or upload an image"
-                      className="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white"
+                      placeholder="https://... أو ارفع صورة"
+                      className="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left"
                     />
                     <MediaUploadButton
                       kind="image"
-                      label="Upload Cover"
+                      label="رفع الغلاف"
                       onUploaded={([url]) => {
                         if (url) {
                           setForm((prev) => ({ ...prev, coverImageUrl: url }));
-                          showToast('Cover image uploaded.');
+                          showToast('تم رفع صورة الغلاف.');
                         }
                       }}
                       onError={(msg) => showToast(msg, 'error')}
@@ -316,25 +318,25 @@ export function AdminProjectsPage() {
                   </div>
                 </div>
                 <div className="h-24 rounded-xl overflow-hidden border border-zinc-800">
-                  <SafeImage src={form.coverImageUrl} alt="Cover preview" className="w-full h-full object-cover" />
+                  <SafeImage src={form.coverImageUrl} alt="معاينة الغلاف" className="w-full h-full object-cover" />
                 </div>
               </div>
 
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <label className="block text-xs font-mono text-zinc-400">
-                    Gallery Image URLs (one per line)
+                  <label className="block text-xs text-zinc-400">
+                    روابط صور المعرض (رابط في كل سطر)
                   </label>
                   <MediaUploadButton
                     kind="image"
                     multiple
-                    label="Upload Gallery Images"
+                    label="رفع صور المعرض"
                     onUploaded={(urls) => {
                       if (urls.length > 0) {
                         setGalleryText((prev) =>
                           [...prev.split('\n').map((s) => s.trim()).filter(Boolean), ...urls].join('\n')
                         );
-                        showToast(`Uploaded ${urls.length} gallery image${urls.length > 1 ? 's' : ''}.`);
+                        showToast(`تم رفع ${urls.length} صورة للمعرض.`);
                       }
                     }}
                     onError={(msg) => showToast(msg, 'error')}
@@ -342,31 +344,33 @@ export function AdminProjectsPage() {
                 </div>
                 <textarea
                   rows={2}
+                  dir="ltr"
                   value={galleryText}
                   onChange={(e) => setGalleryText(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-mono text-zinc-400 mb-1.5">
-                  Video URL (YouTube, Vimeo, or upload/paste .mp4)
+                <label className="block text-xs text-zinc-400 mb-1.5">
+                  رابط الفيديو (YouTube أو Vimeo أو رفع ملف .mp4)
                 </label>
                 <div className="flex flex-col sm:flex-row gap-2">
                   <input
                     type="text"
+                    dir="ltr"
                     value={form.videoUrl}
                     onChange={(e) => setForm({ ...form, videoUrl: e.target.value })}
-                    placeholder="https://youtube.com/watch?v=... or upload a video"
-                    className="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white"
+                    placeholder="https://youtube.com/watch?v=... أو ارفع فيديو"
+                    className="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left"
                   />
                   <MediaUploadButton
                     kind="video"
-                    label="Upload Video"
+                    label="رفع فيديو"
                     onUploaded={([url]) => {
                       if (url) {
                         setForm((prev) => ({ ...prev, videoUrl: url }));
-                        showToast('Video uploaded.');
+                        showToast('تم رفع الفيديو بنجاح.');
                       }
                     }}
                     onError={(msg) => showToast(msg, 'error')}
@@ -374,14 +378,14 @@ export function AdminProjectsPage() {
                 </div>
                 {form.videoUrl && (
                   <div className="mt-3 max-w-md">
-                    <VideoEmbed url={form.videoUrl} title="Video preview" />
+                    <VideoEmbed url={form.videoUrl} title="معاينة الفيديو" />
                   </div>
                 )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-mono text-zinc-400 mb-1.5">Category</label>
+                  <label className="block text-xs text-zinc-400 mb-1.5">التصنيف</label>
                   <input
                     type="text"
                     value={form.category}
@@ -390,40 +394,42 @@ export function AdminProjectsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-mono text-zinc-400 mb-1.5">Live Demo URL</label>
+                  <label className="block text-xs text-zinc-400 mb-1.5">رابط العرض المباشر</label>
                   <input
                     type="text"
+                    dir="ltr"
                     value={form.liveUrl}
                     onChange={(e) => setForm({ ...form, liveUrl: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-mono text-zinc-400 mb-1.5">GitHub URL</label>
+                  <label className="block text-xs text-zinc-400 mb-1.5">رابط GitHub</label>
                   <input
                     type="text"
+                    dir="ltr"
                     value={form.githubUrl}
                     onChange={(e) => setForm({ ...form, githubUrl: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-[1fr_120px] gap-4">
                 <div>
-                  <label className="block text-xs font-mono text-zinc-400 mb-1.5">
-                    Technologies (comma separated)
+                  <label className="block text-xs text-zinc-400 mb-1.5">
+                    الأدوات والتقنيات (مفصولة بفاصلة إنجليزية ,)
                   </label>
                   <input
                     type="text"
                     value={techText}
                     onChange={(e) => setTechText(e.target.value)}
-                    placeholder="Three.js, TypeScript, Firebase"
+                    placeholder="DaVinci Resolve, 35mm, Typography"
                     className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-mono text-zinc-400 mb-1.5">Order</label>
+                  <label className="block text-xs text-zinc-400 mb-1.5">الترتيب</label>
                   <input
                     type="number"
                     min={0}
@@ -442,7 +448,7 @@ export function AdminProjectsPage() {
                     checked={form.featured}
                     onChange={(e) => setForm({ ...form, featured: e.target.checked })}
                   />
-                  <span>Featured on Homepage</span>
+                  <span>مميز في الصفحة الرئيسية</span>
                 </label>
                 <label className="inline-flex items-center gap-2 text-sm text-zinc-300 cursor-pointer">
                   <input
@@ -450,7 +456,7 @@ export function AdminProjectsPage() {
                     checked={form.published}
                     onChange={(e) => setForm({ ...form, published: e.target.checked })}
                   />
-                  <span>Published</span>
+                  <span>منشور</span>
                 </label>
               </div>
 
@@ -460,14 +466,14 @@ export function AdminProjectsPage() {
                   onClick={() => setDrawerOpen(false)}
                   className="px-4 py-2 rounded-xl border border-zinc-700 text-xs font-medium text-zinc-300"
                 >
-                  Cancel
+                  إلغاء
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
                   className="px-5 py-2 rounded-xl bg-zinc-100 text-zinc-950 text-xs font-medium hover:bg-white disabled:opacity-50"
                 >
-                  {saving ? 'Saving...' : 'Save Project'}
+                  {saving ? 'جارٍ الحفظ...' : 'حفظ المشروع'}
                 </button>
               </div>
             </form>

@@ -36,12 +36,12 @@ export function MediaUploadButton({
   const [progress, setProgress] = useState(0);
 
   const defaultLabel =
-    kind === 'video' ? 'Upload Video' : kind === 'raw' ? 'Upload PDF' : multiple ? 'Upload Images' : 'Upload Image';
+    kind === 'video' ? 'رفع فيديو' : kind === 'raw' ? 'رفع PDF' : multiple ? 'رفع صور' : 'رفع صورة';
 
   const handleClick = () => {
     if (!isMediaUploadConfigured) {
       onError(
-        'Direct upload requires VITE_CLOUDINARY_CLOUD_NAME and VITE_CLOUDINARY_UPLOAD_PRESET in your environment variables.'
+        'يتطلب الرفع المباشر ضبط متغيري البيئة VITE_CLOUDINARY_CLOUD_NAME و VITE_CLOUDINARY_UPLOAD_PRESET.'
       );
       return;
     }
@@ -66,7 +66,7 @@ export function MediaUploadButton({
       }
       onUploaded(uploadedUrls);
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'Media upload failed.');
+      onError(err instanceof Error ? err.message : 'فشل رفع الملف.');
     } finally {
       setUploading(false);
       setProgress(0);
@@ -89,8 +89,8 @@ export function MediaUploadButton({
         disabled={uploading}
         title={
           isMediaUploadConfigured
-            ? 'Upload directly to cloud media CDN'
-            : 'Requires Cloudinary env vars (VITE_CLOUDINARY_CLOUD_NAME & VITE_CLOUDINARY_UPLOAD_PRESET)'
+            ? 'رفع مباشر إلى خادم الوسائط السحابي'
+            : 'يتطلب إعداد متغيرات Cloudinary في البيئة'
         }
         className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-medium transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 ${
           isMediaUploadConfigured

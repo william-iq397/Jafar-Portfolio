@@ -48,8 +48,8 @@ const AdminSettingsPage = React.lazy(() =>
 
 function RouteFallback() {
   return (
-    <div className="min-h-screen bg-[#030305] text-zinc-400 flex items-center justify-center text-xs font-mono">
-      Loading console...
+    <div dir="rtl" className="min-h-screen bg-[#030305] text-zinc-400 flex items-center justify-center text-xs">
+      جارٍ تحميل لوحة التحكم...
     </div>
   );
 }
