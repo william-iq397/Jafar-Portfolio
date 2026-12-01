@@ -53,6 +53,7 @@ function resolvePlanetColor(rawColor: string | undefined, index: number): string
 }
 
 const MILKY_WAY_TEXTURE_URL = '/src/assets/images/milky_way_monochrome_1796040719436.jpg';
+const BLACK_HOLE_TEXTURE_URL = '/src/assets/images/black_hole_gargantua_1796144456119.jpg';
 
 // Pre-allocated math helpers outside render loop (zero GC)
 const _projVec = new THREE.Vector3();
@@ -251,9 +252,6 @@ interface PlanetHitTarget {
   planetSize: number;
 }
 
-const BLACK_HOLE_DISK_OUTER_RADIUS = 9.2;
-const CORE_SAFETY_GAP = 1.25;
-const ORBIT_AIR_GAP = 1.15;
 const SYSTEM_ANGULAR_VELOCITY = 0.042;
 
 interface OrbitLayout {
@@ -271,9 +269,16 @@ interface OrbitLayout {
  *   r_i = r_{i-1} + b_{i-1} + b_i + G_min
  *   θ_i(t) = θ_0 + 2π * i / N + ω_sys * t   (uniform angular velocity ω_sys keeps Δθ_ij invariant)
  */
-function computeSystemOrbitLayouts(planets: Planet[]): OrbitLayout[] {
+function computeSystemOrbitLayouts(planets: Planet[], isCompactMobile = false): OrbitLayout[] {
   const total = planets.length;
   if (total === 0) return [];
+
+  const diskOuterRadius = isCompactMobile ? 7.2 : 9.8;
+  const coreSafetyGap = isCompactMobile ? 1.0 : 1.55;
+  const orbitAirGap = isCompactMobile ? 0.9 : 1.55;
+  const baseScale = isCompactMobile ? 1.42 : 1.48;
+  const minSize = isCompactMobile ? 1.85 : 1.8;
+  const maxSize = isCompactMobile ? 2.6 : 2.85;
 
   const scaleFactor =
     total <= 5 ? 1.0 : Math.max(0.62, 1 / (1 + (total - 5) * 0.085));
@@ -283,16 +288,16 @@ function computeSystemOrbitLayouts(planets: Planet[]): OrbitLayout[] {
   for (let i = 0; i < total; i++) {
     const p = planets[i];
     const rawSize = typeof p.size === 'number' && p.size > 0 ? p.size : 1.45;
-    const size = Math.min(1.85, Math.max(0.95, rawSize * scaleFactor));
-    const boundingRadius = size * (p.hasRings ? 1.55 : 1.15);
+    const size = Math.min(maxSize, Math.max(minSize, rawSize * baseScale * scaleFactor));
+    const boundingRadius = size * (p.hasRings ? 1.48 : 1.15);
 
     const radius =
       i === 0
-        ? BLACK_HOLE_DISK_OUTER_RADIUS + CORE_SAFETY_GAP + boundingRadius
+        ? diskOuterRadius + coreSafetyGap + boundingRadius
         : layouts[i - 1].radius +
           layouts[i - 1].boundingRadius +
           boundingRadius +
-          ORBIT_AIR_GAP;
+          orbitAirGap;
 
     const initialAngle = 0.42 + (i * Math.PI * 2) / total;
 
@@ -514,12 +519,22 @@ function PlanetOrbitNode({
       const labelEl = labelElRef.current[index];
       if (labelEl) {
         group.getWorldPosition(_planetWorldPos);
-        _planetWorldPos.y += planetSize * 1.45;
+        _planetWorldPos.y += planetSize * 1.28;
         _projVec.copy(_planetWorldPos).project(camera);
 
         const inFront = _projVec.z < 1 && _projVec.z > -1;
-        const sx = ((_projVec.x + 1) / 2) * viewport.width;
-        const sy = ((-_projVec.y + 1) / 2) * viewport.height;
+        const rawSx = ((_projVec.x + 1) / 2) * viewport.width;
+        const edgePad = viewport.width < 640 ? 64 : 76;
+        const sx = THREE.MathUtils.clamp(
+          rawSx,
+          edgePad,
+          Math.max(edgePad, viewport.width - edgePad)
+        );
+        const sy = THREE.MathUtils.clamp(
+          ((-_projVec.y + 1) / 2) * viewport.height,
+          84,
+          Math.max(84, viewport.height - 84)
+        );
         const heroVis = heroVisibilityRef.current;
 
         if (inFront && heroVis > 0.04) {
@@ -654,8 +669,92 @@ function MilkyWayPanorama() {
 }
 
 /**
- * Central Monochrome Black Hole + Relativistic Accretion Disk + Lensed Back-Arc.
+ * High-resolution Gargantua-style Monochrome Black Hole Texture Plane
+ * blended seamlessly over a 3D event horizon occluder & orbiting accretion dust.
  */
+function BlackHoleGargantuaLayer({
+  flareRef,
+}: {
+  flareRef: React.MutableRefObject<number>;
+}) {
+  const { gl, camera } = useThree();
+  const billboardRef = useRef<THREE.Mesh | null>(null);
+  const rawTex = useLoader(THREE.TextureLoader, BLACK_HOLE_TEXTURE_URL);
+
+  const shaderMat = useMemo(() => {
+    const tex = rawTex.clone();
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.anisotropy = Math.min(16, gl.capabilities.getMaxAnisotropy());
+    tex.needsUpdate = true;
+
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        uMap: { value: tex },
+        uTime: { value: 0 },
+        uFlare: { value: 0 },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uMap;
+        uniform float uTime;
+        uniform float uFlare;
+        varying vec2 vUv;
+
+        void main() {
+          vec2 p = vUv - 0.5;
+          float r = length(p);
+          float angle = atan(p.y, p.x);
+
+          // Subtle relativistic shimmer along the accretion filaments
+          float shimmer = 0.94 + 0.06 * sin(angle * 4.0 - uTime * 1.45 + r * 18.0);
+          vec3 rgb = texture2D(uMap, vUv).rgb;
+          float luma = dot(rgb, vec3(0.299, 0.587, 0.114));
+
+          // Clean pure-black keying + smooth outer radial fade so there is zero quad edge
+          float edgeFade = 1.0 - smoothstep(0.36, 0.495, r);
+          float cleanLuma = smoothstep(0.025, 0.98, luma);
+          float intensity = pow(cleanLuma, 0.92) * shimmer * (1.12 + uFlare * 0.95);
+          float alpha = clamp(cleanLuma * edgeFade * (0.98 + uFlare * 0.35), 0.0, 1.0);
+
+          gl_FragColor = vec4(vec3(intensity) * edgeFade, alpha);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+  }, [rawTex, gl]);
+
+  useEffect(() => {
+    return () => {
+      (shaderMat.uniforms.uMap.value as THREE.Texture)?.dispose();
+      shaderMat.dispose();
+    };
+  }, [shaderMat]);
+
+  useFrame((state) => {
+    shaderMat.uniforms.uTime.value = state.clock.getElapsedTime();
+    shaderMat.uniforms.uFlare.value = flareRef.current;
+    if (billboardRef.current) {
+      billboardRef.current.quaternion.copy(camera.quaternion);
+    }
+  });
+
+  return (
+    <mesh ref={billboardRef} material={shaderMat} renderOrder={2}>
+      <planeGeometry args={[21.5, 21.5]} />
+    </mesh>
+  );
+}
+
 function CentralBlackHole({
   isMobileViewport,
   starSprite,
@@ -665,159 +764,17 @@ function CentralBlackHole({
   starSprite: THREE.CanvasTexture;
   flareRef: React.MutableRefObject<number>;
 }) {
-  const { camera } = useThree();
-  const lensedArcRef = useRef<THREE.Mesh | null>(null);
   const dustRef = useRef<THREE.Points | null>(null);
-
-  const photonMat = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        uniforms: {
-          uTime: { value: 0 },
-          uFlare: { value: 0 },
-        },
-        vertexShader: `
-          varying vec3 vNormal;
-          varying vec3 vViewDir;
-          void main() {
-            vec4 worldPos = modelMatrix * vec4(position, 1.0);
-            vNormal = normalize(normalMatrix * normal);
-            vViewDir = normalize(cameraPosition - worldPos.xyz);
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          }
-        `,
-        fragmentShader: `
-          uniform float uTime;
-          uniform float uFlare;
-          varying vec3 vNormal;
-          varying vec3 vViewDir;
-          void main() {
-            float ndotv = max(0.0, dot(normalize(vNormal), normalize(vViewDir)));
-            float rim = pow(1.0 - ndotv, 4.4);
-            float pulse = 0.94 + 0.06 * sin(uTime * 1.2);
-            vec3 col = mix(vec3(0.75), vec3(1.0), smoothstep(0.35, 0.95, rim));
-            float alpha = clamp(rim * (1.35 + uFlare * 0.9) * pulse, 0.0, 0.98);
-            gl_FragColor = vec4(col, alpha);
-          }
-        `,
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      }),
-    []
-  );
-
-  const diskMat = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        uniforms: {
-          uTime: { value: 0 },
-          uFlare: { value: 0 },
-        },
-        vertexShader: `
-          varying vec3 vLocalPos;
-          void main() {
-            vLocalPos = position;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          }
-        `,
-        fragmentShader: `
-          uniform float uTime;
-          uniform float uFlare;
-          varying vec3 vLocalPos;
-
-          float hash(vec2 p) {
-            return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-          }
-
-          float noise(vec2 p) {
-            vec2 i = floor(p);
-            vec2 f = fract(p);
-            vec2 u = f * f * (3.0 - 2.0 * f);
-            return mix(
-              mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
-              mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
-              u.y
-            );
-          }
-
-          void main() {
-            float r = length(vLocalPos.xy);
-            float normR = clamp((r - 3.35) / 5.85, 0.0, 1.0);
-            float angle = atan(vLocalPos.y, vLocalPos.x);
-
-            float swirl = angle + (4.5 / (normR + 0.35)) - uTime * (1.1 - normR * 0.55);
-            float streak1 = noise(vec2(normR * 12.0, swirl * 2.2));
-            float streak2 = noise(vec2(normR * 26.0 - uTime * 0.25, swirl * 4.5));
-            float bands = smoothstep(0.18, 0.92, streak1 * 0.62 + streak2 * 0.38);
-            float filaments = 0.74 + 0.26 * sin(normR * 54.0 - uTime * 1.0 + streak1 * 3.0);
-
-            vec3 coreHot = vec3(1.0);
-            vec3 midSilver = vec3(0.76);
-            vec3 outerAsh = vec3(0.24);
-            vec3 col = mix(coreHot, midSilver, smoothstep(0.0, 0.44, normR));
-            col = mix(col, outerAsh, smoothstep(0.44, 0.95, normR));
-
-            float doppler = 0.84 + 0.26 * cos(angle + 0.6);
-            float innerFade = smoothstep(0.0, 0.08, normR);
-            float outerFade = 1.0 - smoothstep(0.55, 1.0, normR);
-            float alpha = innerFade * outerFade * bands * filaments * (0.88 + uFlare * 0.4);
-
-            gl_FragColor = vec4(col * doppler * (1.18 + uFlare * 0.9), alpha);
-          }
-        `,
-        transparent: true,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      }),
-    []
-  );
-
-  const lensedArcMat = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        uniforms: {
-          uTime: { value: 0 },
-          uFlare: { value: 0 },
-        },
-        vertexShader: `
-          varying vec3 vPos;
-          void main() {
-            vPos = position;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          }
-        `,
-        fragmentShader: `
-          uniform float uTime;
-          uniform float uFlare;
-          varying vec3 vPos;
-          void main() {
-            float r = length(vPos.xy);
-            float t = clamp((r - 3.32) / 1.68, 0.0, 1.0);
-            float angle = atan(vPos.y, vPos.x);
-            float wave = 0.80 + 0.20 * sin(angle * 6.0 - uTime * 1.4);
-            float radial = smoothstep(0.0, 0.18, t) * (1.0 - smoothstep(0.32, 1.0, t));
-            vec3 col = mix(vec3(1.0), vec3(0.65), t);
-            gl_FragColor = vec4(col, radial * wave * (0.48 + uFlare * 0.42));
-          }
-        `,
-        transparent: true,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      }),
-    []
-  );
+  const bhScale = isMobileViewport ? 0.72 : 1.0;
 
   const dustGeo = useMemo(() => {
-    const dustCount = isMobileViewport ? 280 : 540;
+    const dustCount = isMobileViewport ? 220 : 420;
     const positions = new Float32Array(dustCount * 3);
     for (let i = 0; i < dustCount; i++) {
-      const radius = 3.8 + Math.random() * 6.2;
+      const radius = 3.6 + Math.random() * 6.4;
       const angle = Math.random() * Math.PI * 2;
       positions[i * 3] = Math.cos(angle) * radius;
-      positions[i * 3 + 1] = (Math.random() - 0.5) * 0.32;
+      positions[i * 3 + 1] = (Math.random() - 0.5) * 0.28;
       positions[i * 3 + 2] = Math.sin(angle) * radius;
     }
     const geo = new THREE.BufferGeometry();
@@ -827,66 +784,38 @@ function CentralBlackHole({
 
   useEffect(() => {
     return () => {
-      photonMat.dispose();
-      diskMat.dispose();
-      lensedArcMat.dispose();
       dustGeo.dispose();
     };
-  }, [photonMat, diskMat, lensedArcMat, dustGeo]);
+  }, [dustGeo]);
 
-  useFrame((state, rawDelta) => {
+  useFrame((_, rawDelta) => {
     const delta = Math.min(rawDelta, 0.08);
-    const elapsed = state.clock.getElapsedTime();
-    const flare = flareRef.current;
-
-    photonMat.uniforms.uTime.value = elapsed;
-    photonMat.uniforms.uFlare.value = flare;
-
-    diskMat.uniforms.uTime.value = elapsed;
-    diskMat.uniforms.uFlare.value = flare;
-
-    lensedArcMat.uniforms.uTime.value = elapsed;
-    lensedArcMat.uniforms.uFlare.value = flare;
-
-    if (lensedArcRef.current) {
-      lensedArcRef.current.quaternion.copy(camera.quaternion);
-    }
     if (dustRef.current) {
-      dustRef.current.rotation.y += delta * 0.18;
+      dustRef.current.rotation.y += delta * 0.16;
     }
   });
 
   return (
-    <group>
-      {/* Event Horizon Sphere */}
-      <mesh>
-        <sphereGeometry args={[3.05, 84, 84]} />
+    <group scale={bhScale}>
+      {/* True 3D Pitch-Black Event Horizon Occluder Sphere */}
+      <mesh renderOrder={1}>
+        <sphereGeometry args={[2.72, 64, 64]} />
         <meshBasicMaterial color={0x000000} />
       </mesh>
 
-      {/* Photon Rim */}
-      <mesh material={photonMat}>
-        <sphereGeometry args={[3.45, 84, 84]} />
-      </mesh>
+      {/* High-Resolution Gargantua Black Hole Layer */}
+      <Suspense fallback={null}>
+        <BlackHoleGargantuaLayer flareRef={flareRef} />
+      </Suspense>
 
-      {/* Accretion Disk */}
-      <mesh rotation={[-Math.PI * 0.44, 0.16, 0]} material={diskMat}>
-        <ringGeometry args={[3.35, 9.2, 160, 12]} />
-      </mesh>
-
-      {/* Gravitational Lensed Back-Arc */}
-      <mesh ref={lensedArcRef} material={lensedArcMat}>
-        <ringGeometry args={[3.32, 5.0, 128, 4]} />
-      </mesh>
-
-      {/* Accretion Dust */}
-      <points ref={dustRef} geometry={dustGeo} rotation={[0, 0, 0.16]}>
+      {/* Subtle 3D Equatorial Accretion Dust for Orbital Parallax */}
+      <points ref={dustRef} geometry={dustGeo} rotation={[0, 0, 0.14]}>
         <pointsMaterial
           color={0xffffff}
           map={starSprite}
-          size={0.16}
+          size={0.14}
           transparent
-          opacity={0.52}
+          opacity={0.44}
           depthWrite={false}
           blending={THREE.AdditiveBlending}
         />
@@ -940,7 +869,12 @@ function UniverseScene({
   const onSelectRef = useRef(onSelectPlanet);
   onSelectRef.current = onSelectPlanet;
 
-  const orbitLayouts = useMemo(() => computeSystemOrbitLayouts(planets), [planets]);
+  const isCompactViewport = viewport.width < 768;
+
+  const orbitLayouts = useMemo(
+    () => computeSystemOrbitLayouts(planets, isCompactViewport),
+    [planets, isCompactViewport]
+  );
 
   const maxOrbitExtent = useMemo(() => {
     if (orbitLayouts.length === 0) return 24;
@@ -951,14 +885,17 @@ function UniverseScene({
   // Responsive hero camera framing derived mathematically from maxOrbitExtent & viewport aspect
   const heroCamPos = useMemo(() => {
     const aspect = viewport.width / Math.max(1, viewport.height);
+    const isPortrait = aspect < 0.9;
     const fovRad = THREE.MathUtils.degToRad(45);
     const tanHalfFov = Math.tan(fovRad * 0.5);
-    const effectiveSpan = Math.min(Math.max(aspect, 0.55), 1.65);
+    const effectiveSpan = Math.min(Math.max(aspect, 0.36), 1.65);
+    const fillRatio = isPortrait ? 0.91 : 0.88;
     const requiredDist = Math.max(
-      46,
-      (maxOrbitExtent + 2.2) / (tanHalfFov * effectiveSpan * 0.88)
+      48,
+      (maxOrbitExtent + 1.8) / (tanHalfFov * effectiveSpan * fillRatio)
     );
-    return new THREE.Vector3(0, requiredDist * 0.33, requiredDist * 0.94);
+    const yFactor = isPortrait ? 0.48 : 0.34;
+    return new THREE.Vector3(0, requiredDist * yFactor, requiredDist * 0.94);
   }, [viewport.width, viewport.height, maxOrbitExtent]);
 
   // RoomEnvironment IBL + Fog setup
@@ -1636,7 +1573,7 @@ export function CosmicUniverseCanvas({
   return (
     <div className="relative w-full h-full select-none overflow-hidden bg-black">
       <Canvas
-        camera={{ fov: 45, near: 0.1, far: 420, position: [0, 22, 58] }}
+        camera={{ fov: 45, near: 0.1, far: 600, position: [0, 22, 58] }}
         dpr={isSoftwareGl ? 1 : [1, 2]}
         gl={{
           antialias: !isSoftwareGl,
@@ -1678,14 +1615,14 @@ export function CosmicUniverseCanvas({
         }}
       />
 
-      {/* Always-visible Job Titles directly above each orbiting planet (no planet names) */}
+      {/* Always-visible Job Titles directly above each orbiting planet (no planet names or dots) */}
       <div
         ref={labelsContainerRef}
         className="pointer-events-none fixed inset-0 z-20 transition-opacity duration-300"
       >
         {planets.map((planet, index) => {
           const isActive = activePlanetId === planet.id;
-          const dotColor = resolvePlanetColor(planet.color, index);
+          const lineColor = resolvePlanetColor(planet.color, index);
           return (
             <button
               key={planet.id}
@@ -1697,28 +1634,19 @@ export function CosmicUniverseCanvas({
               className="pointer-events-auto group fixed top-0 left-0 flex flex-col items-center text-center focus-visible:outline-none opacity-0"
               style={{ willChange: 'transform, opacity' }}
             >
-              <span className="inline-flex items-center gap-2">
-                <span
-                  className="w-2 h-2 rounded-full shrink-0 transition-transform group-hover:scale-125"
-                  style={{
-                    backgroundColor: dotColor,
-                    boxShadow: `0 0 10px ${dotColor}`,
-                  }}
-                />
-                <span
-                  className={`font-display text-sm sm:text-base md:text-lg font-medium whitespace-nowrap tracking-wide transition-colors drop-shadow-[0_2px_10px_rgba(0,0,0,0.98)] ${
-                    isActive
-                      ? 'text-white underline underline-offset-4'
-                      : 'text-zinc-100 group-hover:text-white'
-                  }`}
-                >
-                  {planet.jobTitle}
-                </span>
+              <span
+                className={`font-display text-xs sm:text-base md:text-lg font-medium leading-tight max-w-[132px] sm:max-w-none sm:whitespace-nowrap tracking-wide transition-colors drop-shadow-[0_2px_10px_rgba(0,0,0,0.98)] ${
+                  isActive
+                    ? 'text-white underline underline-offset-4'
+                    : 'text-zinc-100 group-hover:text-white'
+                }`}
+              >
+                {planet.jobTitle}
               </span>
               <span
-                className="mt-1.5 h-4 w-[1px] transition-opacity opacity-65 group-hover:opacity-100"
+                className="mt-1 sm:mt-1.5 h-3 sm:h-4 w-[1px] transition-opacity opacity-65 group-hover:opacity-100"
                 style={{
-                  background: `linear-gradient(to bottom, ${dotColor}, transparent)`,
+                  background: `linear-gradient(to bottom, ${lineColor}, transparent)`,
                 }}
               />
             </button>
