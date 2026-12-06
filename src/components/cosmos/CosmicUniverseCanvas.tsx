@@ -5,6 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import gsap from 'gsap';
 import type { Planet } from '../../types/portfolio';
+import { resolveMediaUrl } from '../../services/firestoreMediaService';
 import { Universe2DFallback } from './Universe2DFallback';
 
 export interface CosmicSceneController {
@@ -359,8 +360,28 @@ function PlanetOrbitNode({
   const planetColor = resolvePlanetColor(planet.color, index);
   const fallbackUrl = DEFAULT_EQUIRECT_TEXTURES[index % DEFAULT_EQUIRECT_TEXTURES.length];
   const rawUrl = planet.textureUrl?.trim() || '';
-  const primaryUrl =
+  const candidateUrl =
     !rawUrl || rawUrl.includes('/planet_surface_') ? fallbackUrl : rawUrl;
+
+  const [primaryUrl, setPrimaryUrl] = useState<string>(
+    candidateUrl.startsWith('/media/') ? fallbackUrl : candidateUrl
+  );
+
+  useEffect(() => {
+    if (!candidateUrl.startsWith('/media/')) {
+      setPrimaryUrl(candidateUrl);
+      return undefined;
+    }
+    let cancelled = false;
+    void resolveMediaUrl(candidateUrl).then((resolved) => {
+      if (!cancelled && resolved) {
+        setPrimaryUrl(resolved);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [candidateUrl]);
 
   // Register planet target for native canvas Raycaster & screen-space hit detection
   useEffect(() => {

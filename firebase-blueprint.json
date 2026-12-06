@@ -165,6 +165,21 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["email", "role", "createdAt"]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Uploaded portfolio image or CV PDF metadata with chunked payload subcollection.",
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "enum": ["image", "cv"] },
+        "filename": { "type": "string", "maxLength": 160 },
+        "mimeType": { "type": "string", "maxLength": 80 },
+        "size": { "type": "number" },
+        "totalChunks": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["kind", "filename", "mimeType", "size", "totalChunks", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -203,6 +218,10 @@
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminUser" },
       "description": "Admin UID allowlist."
+    },
+    "/media/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Uploaded portfolio images and CV PDFs."
     }
   }
 }

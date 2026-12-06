@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ImageOff } from 'lucide-react';
+import { resolveMediaUrl } from '../../services/firestoreMediaService';
 import { parseVideoUrl, sanitizeHref } from '../../utils/validation';
 
 interface SafeImageProps {
@@ -12,6 +13,36 @@ interface SafeImageProps {
 export function SafeImage({ src, alt, className = '', fallbackLabel }: SafeImageProps) {
   const [failed, setFailed] = useState(false);
   const safeSrc = src ? sanitizeHref(src, false) : null;
+  const isMediaRef = Boolean(safeSrc && safeSrc.startsWith('/media/'));
+  const [resolvedSrc, setResolvedSrc] = useState<string | null>(
+    isMediaRef ? null : safeSrc
+  );
+
+  useEffect(() => {
+    setFailed(false);
+    if (!safeSrc) {
+      setResolvedSrc(null);
+      return undefined;
+    }
+    if (!safeSrc.startsWith('/media/')) {
+      setResolvedSrc(safeSrc);
+      return undefined;
+    }
+
+    let cancelled = false;
+    setResolvedSrc(null);
+    void resolveMediaUrl(safeSrc).then((url) => {
+      if (cancelled) return;
+      if (url) {
+        setResolvedSrc(url);
+      } else {
+        setFailed(true);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [safeSrc]);
 
   if (!safeSrc || failed) {
     return (
@@ -35,9 +66,13 @@ export function SafeImage({ src, alt, className = '', fallbackLabel }: SafeImage
     );
   }
 
+  if (!resolvedSrc) {
+    return <div className={`bg-zinc-950 animate-pulse ${className}`} aria-label={alt} />;
+  }
+
   return (
     <img
-      src={safeSrc}
+      src={resolvedSrc}
       alt={alt}
       loading="lazy"
       referrerPolicy="no-referrer"

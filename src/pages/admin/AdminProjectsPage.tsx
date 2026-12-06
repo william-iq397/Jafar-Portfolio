@@ -310,7 +310,7 @@ export function AdminProjectsPage() {
                       onUploaded={([url]) => {
                         if (url) {
                           setForm((prev) => ({ ...prev, coverImageUrl: url }));
-                          showToast('تم رفع صورة الغلاف وحفظها في مجلد public.');
+                          showToast('تم رفع صورة الغلاف بنجاح.');
                         }
                       }}
                       onError={(msg) => showToast(msg, 'error')}
@@ -336,7 +336,7 @@ export function AdminProjectsPage() {
                         setGalleryText((prev) =>
                           [...prev.split('\n').map((s) => s.trim()).filter(Boolean), ...urls].join('\n')
                         );
-                        showToast(`تم رفع ${urls.length} صورة للمعرض وحفظها في مجلد public.`);
+                        showToast(`تم رفع ${urls.length} صورة للمعرض بنجاح.`);
                       }
                     }}
                     onError={(msg) => showToast(msg, 'error')}

@@ -164,6 +164,21 @@ service cloud.firestore {
         && data.role == 'admin';
     }
 
+    function isValidMediaMeta(data) {
+      return isStringBounded(data.kind, 2, 16)
+        && data.kind in ['image', 'cv']
+        && isStringBounded(data.filename, 1, 160)
+        && isStringBounded(data.mimeType, 3, 80)
+        && data.mimeType in ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf']
+        && (data.size is number && data.size > 0 && data.size <= 6291456)
+        && (data.totalChunks is number && data.totalChunks >= 1 && data.totalChunks <= 20);
+    }
+
+    function isValidMediaChunk(data) {
+      return (data.index is number && data.index >= 0 && data.index < 20)
+        && isStringBounded(data.data, 1, 750000);
+    }
+
     // 1. Portfolio Settings singleton
     match /settings/{settingId} {
       allow get: if settingId == 'general';
@@ -403,6 +418,37 @@ service cloud.firestore {
         && incoming().createdAt == request.time;
       allow update: if false;
       allow delete: if isValidId(adminId) && isAdminToken();
+    }
+
+    // 10. Uploaded Media (Portfolio images & CV PDFs)
+    match /media/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if isAdminToken();
+      allow create: if isValidId(mediaId)
+        && isAdmin()
+        && incoming().keys().hasAll([
+          'kind', 'filename', 'mimeType', 'size', 'totalChunks', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'kind', 'filename', 'mimeType', 'size', 'totalChunks', 'createdAt', 'updatedAt'
+        ])
+        && isValidMediaMeta(incoming())
+        && hasValidCreateTimestamps(incoming());
+      allow update: if false;
+      allow delete: if isValidId(mediaId) && isAdmin();
+
+      match /chunks/{chunkId} {
+        allow get: if isValidId(mediaId) && isValidId(chunkId);
+        allow list: if isValidId(mediaId);
+        allow create: if isValidId(mediaId)
+          && isValidId(chunkId)
+          && isAdmin()
+          && incoming().keys().hasAll(['index', 'data'])
+          && incoming().keys().hasOnly(['index', 'data'])
+          && isValidMediaChunk(incoming());
+        allow update: if false;
+        allow delete: if isValidId(mediaId) && isAdmin();
+      }
     }
   }
 }

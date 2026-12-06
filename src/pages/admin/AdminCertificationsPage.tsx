@@ -171,7 +171,7 @@ export function AdminCertificationsPage() {
                     onUploaded={([url]) => {
                       if (url) {
                         setForm((prev) => ({ ...prev, imageUrl: url }));
-                        showToast('تم رفع صورة الشهادة وحفظها في مجلد public.');
+                        showToast('تم رفع صورة الشهادة بنجاح.');
                       }
                     }}
                     onError={(msg) => showToast(msg, 'error')}

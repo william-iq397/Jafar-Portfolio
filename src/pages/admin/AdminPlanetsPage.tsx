@@ -383,7 +383,7 @@ export function AdminPlanetsPage() {
                     onUploaded={([url]) => {
                       if (url) {
                         setForm((prev) => ({ ...prev, textureUrl: url }));
-                        showToast('تم رفع صورة الخامة وحفظها في مجلد public.');
+                        showToast('تم رفع صورة الخامة بنجاح.');
                       }
                     }}
                     onError={(msg) => showToast(msg, 'error')}

@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUpRight, Check, Copy, Download, Expand, Play, Send, X } from 'lucide-react';
 import {
   CosmicUniverseCanvas,
@@ -8,8 +8,9 @@ import { CosmicNavbar } from '../../components/layout/CosmicNavbar';
 import { CosmicFooter } from '../../components/layout/CosmicFooter';
 import { SafeImage, VideoEmbed } from '../../components/common/SafeMedia';
 import { usePageMetadata, usePortfolio } from '../../context/PortfolioContext';
+import { downloadCvAsset, resolveMediaUrl } from '../../services/firestoreMediaService';
 import type { Planet, Project } from '../../types/portfolio';
-import { getCvDownloadHref, sanitizeHref } from '../../utils/validation';
+import { sanitizeHref } from '../../utils/validation';
 
 export function HomePage() {
   const { bundle } = usePortfolio();
@@ -49,8 +50,43 @@ export function HomePage() {
   }, [bundle.planets]);
 
   const activePlanet = activePlanetId ? planetById[activePlanetId] : null;
-  const cvDownloadHref = getCvDownloadHref(bundle.settings.resumeUrl || '');
-  const safeCvViewHref = sanitizeHref(bundle.settings.resumeUrl || '', false);
+  const rawResumeUrl = (bundle.settings.resumeUrl || '').trim();
+  const safeResumeHref = sanitizeHref(rawResumeUrl, false);
+  const [resolvedCvViewHref, setResolvedCvViewHref] = useState<string | null>(
+    safeResumeHref && !safeResumeHref.startsWith('/media/') ? safeResumeHref : null
+  );
+  const [downloadingCv, setDownloadingCv] = useState(false);
+
+  useEffect(() => {
+    if (!safeResumeHref) {
+      setResolvedCvViewHref(null);
+      return undefined;
+    }
+    if (!safeResumeHref.startsWith('/media/')) {
+      setResolvedCvViewHref(safeResumeHref);
+      return undefined;
+    }
+    let cancelled = false;
+    void resolveMediaUrl(safeResumeHref).then((url) => {
+      if (!cancelled) setResolvedCvViewHref(url);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [safeResumeHref]);
+
+  const handleDownloadCv = async () => {
+    if (!safeResumeHref || downloadingCv) return;
+    setDownloadingCv(true);
+    try {
+      const safeOwner = (bundle.settings.ownerName || 'CV')
+        .replace(/[^a-zA-Z0-9_-]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+      await downloadCvAsset(safeResumeHref, `${safeOwner || 'CV'}.pdf`);
+    } finally {
+      setDownloadingCv(false);
+    }
+  };
 
   const scrollToProjectsSection = useCallback(() => {
     const projectsEl = document.getElementById('projects');
@@ -309,21 +345,20 @@ export function HomePage() {
                 </div>
               </div>
 
-              {cvDownloadHref && (
+              {safeResumeHref && (
                 <div className="border-t border-white/15 pt-4 flex items-center justify-between gap-4">
-                  <a
-                    href={cvDownloadHref}
-                    download
-                    target={cvDownloadHref.startsWith('/') ? undefined : '_blank'}
-                    rel={cvDownloadHref.startsWith('/') ? undefined : 'noopener noreferrer'}
-                    className="inline-flex items-center gap-2.5 text-xs font-mono uppercase tracking-[0.2em] text-white hover:text-zinc-300 border-b border-white/50 hover:border-white pb-1 transition-colors"
+                  <button
+                    type="button"
+                    onClick={() => void handleDownloadCv()}
+                    disabled={downloadingCv}
+                    className="inline-flex items-center gap-2.5 text-xs font-mono uppercase tracking-[0.2em] text-white hover:text-zinc-300 border-b border-white/50 hover:border-white pb-1 transition-colors disabled:opacity-60"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>Download CV (PDF)</span>
-                  </a>
-                  {safeCvViewHref && (
+                    <span>{downloadingCv ? 'Preparing CV...' : 'Download CV (PDF)'}</span>
+                  </button>
+                  {resolvedCvViewHref && (
                     <a
-                      href={safeCvViewHref}
+                      href={resolvedCvViewHref}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-[11px] font-mono uppercase tracking-[0.18em] text-zinc-400 hover:text-white transition-colors"
@@ -699,17 +734,16 @@ export function HomePage() {
                     )}
                   </button>
 
-                  {cvDownloadHref && (
-                    <a
-                      href={cvDownloadHref}
-                      download
-                      target={cvDownloadHref.startsWith('/') ? undefined : '_blank'}
-                      rel={cvDownloadHref.startsWith('/') ? undefined : 'noopener noreferrer'}
-                      className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-white hover:text-zinc-300 border-b border-white/40 hover:border-white pb-0.5 transition-colors"
+                  {safeResumeHref && (
+                    <button
+                      type="button"
+                      onClick={() => void handleDownloadCv()}
+                      disabled={downloadingCv}
+                      className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-white hover:text-zinc-300 border-b border-white/40 hover:border-white pb-0.5 transition-colors disabled:opacity-60"
                     >
                       <Download className="w-3.5 h-3.5" />
-                      <span>Download CV (PDF)</span>
-                    </a>
+                      <span>{downloadingCv ? 'Preparing CV...' : 'Download CV (PDF)'}</span>
+                    </button>
                   )}
                 </div>
               </div>

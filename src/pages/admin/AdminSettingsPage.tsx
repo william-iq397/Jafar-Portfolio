@@ -3,9 +3,10 @@ import { Download, ExternalLink, Save } from 'lucide-react';
 import { FileUploadButton } from '../../components/admin/FileUploadButton';
 import { SafeImage } from '../../components/common/SafeMedia';
 import { usePageMetadata } from '../../context/PortfolioContext';
+import { downloadCvAsset, resolveMediaUrl } from '../../services/firestoreMediaService';
 import { saveGeneralSettings } from '../../services/firestoreService';
 import type { GeneralSettings } from '../../types/portfolio';
-import { getCvDownloadHref, isSafeMediaOrWebUrl, sanitizeHref } from '../../utils/validation';
+import { isSafeMediaOrWebUrl, sanitizeHref } from '../../utils/validation';
 import { useAdminData } from './AdminDataContext';
 
 export function AdminSettingsPage() {
@@ -13,6 +14,7 @@ export function AdminSettingsPage() {
   const [form, setForm] = useState<GeneralSettings>(bundle.settings);
   const [interestsText, setInterestsText] = useState(bundle.settings.interests.join(', '));
   const [saving, setSaving] = useState(false);
+  const [resolvedCvPreviewUrl, setResolvedCvPreviewUrl] = useState<string | null>(null);
 
   usePageMetadata('الإعدادات العامة — لوحة التحكم');
 
@@ -20,6 +22,25 @@ export function AdminSettingsPage() {
     setForm(bundle.settings);
     setInterestsText(bundle.settings.interests.join(', '));
   }, [bundle.settings]);
+
+  useEffect(() => {
+    const safe = sanitizeHref(form.resumeUrl || '', false);
+    if (!safe) {
+      setResolvedCvPreviewUrl(null);
+      return undefined;
+    }
+    if (!safe.startsWith('/media/')) {
+      setResolvedCvPreviewUrl(safe);
+      return undefined;
+    }
+    let cancelled = false;
+    void resolveMediaUrl(safe).then((url) => {
+      if (!cancelled) setResolvedCvPreviewUrl(url);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [form.resumeUrl]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -141,7 +162,7 @@ export function AdminSettingsPage() {
                 onUploaded={([url]) => {
                   if (url) {
                     setForm((prev) => ({ ...prev, profileImageUrl: url }));
-                    showToast('تم رفع الصورة الشخصية وحفظها في مجلد public.');
+                    showToast('تم رفع الصورة الشخصية بنجاح.');
                   }
                 }}
                 onError={(msg) => showToast(msg, 'error')}
@@ -177,27 +198,25 @@ export function AdminSettingsPage() {
               onUploaded={([url]) => {
                 if (url) {
                   setForm((prev) => ({ ...prev, resumeUrl: url }));
-                  showToast('تم رفع ملف السيرة الذاتية وحفظه. اضغط حفظ الإعدادات لتفعيله.');
+                  showToast('تم رفع ملف السيرة الذاتية بنجاح. اضغط حفظ الإعدادات لتفعيله.');
                 }
               }}
               onError={(msg) => showToast(msg, 'error')}
             />
           </div>
-          {getCvDownloadHref(form.resumeUrl) && (
+          {sanitizeHref(form.resumeUrl, false) && (
             <div className="mt-2.5 flex flex-wrap items-center gap-4 text-xs">
-              <a
-                href={getCvDownloadHref(form.resumeUrl)!}
-                download
-                target={getCvDownloadHref(form.resumeUrl)!.startsWith('/') ? undefined : '_blank'}
-                rel={getCvDownloadHref(form.resumeUrl)!.startsWith('/') ? undefined : 'noopener noreferrer'}
+              <button
+                type="button"
+                onClick={() => void downloadCvAsset(form.resumeUrl, 'CV.pdf')}
                 className="inline-flex items-center gap-1.5 text-zinc-200 hover:text-white transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>تحميل السيرة الذاتية الحالية</span>
-              </a>
-              {sanitizeHref(form.resumeUrl, false) && (
+              </button>
+              {resolvedCvPreviewUrl && (
                 <a
-                  href={sanitizeHref(form.resumeUrl, false)!}
+                  href={resolvedCvPreviewUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-zinc-400 hover:text-white transition-colors"
