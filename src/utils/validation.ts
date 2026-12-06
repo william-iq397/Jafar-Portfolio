@@ -86,6 +86,7 @@ export function sanitizeHref(raw: string, allowMailto = false): string | null {
 export interface ParsedVideo {
   type: 'youtube' | 'vimeo' | 'mp4' | 'invalid';
   embedUrl: string;
+  videoId?: string;
 }
 
 export function parseVideoUrl(raw: string): ParsedVideo | null {
@@ -118,7 +119,8 @@ export function parseVideoUrl(raw: string): ParsedVideo | null {
       if (/^[a-zA-Z0-9_-]{6,20}$/.test(videoId)) {
         return {
           type: 'youtube',
-          embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}?rel=0`,
+          embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1&playsinline=1`,
+          videoId,
         };
       }
     }

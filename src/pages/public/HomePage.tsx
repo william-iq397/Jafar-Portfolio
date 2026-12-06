@@ -783,7 +783,7 @@ export function HomePage() {
               <VideoEmbed
                 url={selectedProject.videoUrl}
                 title={selectedProject.title}
-                className="w-full aspect-video"
+                className="w-full"
               />
             ) : (
               <div className="aspect-[16/9] w-full overflow-hidden bg-black">

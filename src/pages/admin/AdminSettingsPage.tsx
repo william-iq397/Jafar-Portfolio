@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { Save } from 'lucide-react';
-import { MediaUploadButton } from '../../components/admin/MediaUploadButton';
 import { SafeImage } from '../../components/common/SafeMedia';
 import { usePageMetadata } from '../../context/PortfolioContext';
 import { saveGeneralSettings } from '../../services/firestoreService';
@@ -126,27 +125,14 @@ export function AdminSettingsPage() {
             <label className="block text-xs text-zinc-400 mb-1.5">
               رابط الصورة الشخصية
             </label>
-            <div className="flex flex-col sm:flex-row gap-2">
-              <input
-                type="text"
-                dir="ltr"
-                value={form.profileImageUrl}
-                onChange={(e) => setForm({ ...form, profileImageUrl: e.target.value })}
-                placeholder="https://... أو ارفع صورة"
-                className="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left focus:outline-none focus:border-amber-400/70"
-              />
-              <MediaUploadButton
-                kind="image"
-                label="رفع صورة"
-                onUploaded={([url]) => {
-                  if (url) {
-                    setForm((prev) => ({ ...prev, profileImageUrl: url }));
-                    showToast('تم رفع الصورة الشخصية بنجاح.');
-                  }
-                }}
-                onError={(msg) => showToast(msg, 'error')}
-              />
-            </div>
+            <input
+              type="text"
+              dir="ltr"
+              value={form.profileImageUrl}
+              onChange={(e) => setForm({ ...form, profileImageUrl: e.target.value })}
+              placeholder="https://..."
+              className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left focus:outline-none focus:border-amber-400/70"
+            />
           </div>
           <div className="w-28 h-20 rounded-xl overflow-hidden border border-zinc-800 bg-[#07080c]">
             <SafeImage
@@ -162,27 +148,14 @@ export function AdminSettingsPage() {
           <label className="block text-xs text-zinc-400 mb-1.5">
             ملف السيرة الذاتية PDF (اختياري)
           </label>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <input
-              type="text"
-              dir="ltr"
-              value={form.resumeUrl}
-              onChange={(e) => setForm({ ...form, resumeUrl: e.target.value })}
-              placeholder="https://... أو ارفع ملف PDF"
-              className="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left focus:outline-none focus:border-amber-400/70"
-            />
-            <MediaUploadButton
-              kind="raw"
-              label="رفع PDF"
-              onUploaded={([url]) => {
-                if (url) {
-                  setForm((prev) => ({ ...prev, resumeUrl: url }));
-                  showToast('تم رفع ملف السيرة الذاتية.');
-                }
-              }}
-              onError={(msg) => showToast(msg, 'error')}
-            />
-          </div>
+          <input
+            type="text"
+            dir="ltr"
+            value={form.resumeUrl}
+            onChange={(e) => setForm({ ...form, resumeUrl: e.target.value })}
+            placeholder="https://..."
+            className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left focus:outline-none focus:border-amber-400/70"
+          />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

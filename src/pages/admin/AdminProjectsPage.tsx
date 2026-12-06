@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import { Pencil, Plus, Search, Trash2, X } from 'lucide-react';
-import { MediaUploadButton } from '../../components/admin/MediaUploadButton';
 import { SafeImage, VideoEmbed } from '../../components/common/SafeMedia';
 import { usePageMetadata } from '../../context/PortfolioContext';
 import { deletePortfolioDocument, saveProject } from '../../services/firestoreService';
@@ -295,27 +294,14 @@ export function AdminProjectsPage() {
               <div className="grid grid-cols-1 md:grid-cols-[1fr_160px] gap-4 items-end">
                 <div>
                   <label className="block text-xs text-zinc-400 mb-1.5">صورة الغلاف</label>
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <input
-                      type="text"
-                      dir="ltr"
-                      value={form.coverImageUrl}
-                      onChange={(e) => setForm({ ...form, coverImageUrl: e.target.value })}
-                      placeholder="https://... أو ارفع صورة"
-                      className="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left"
-                    />
-                    <MediaUploadButton
-                      kind="image"
-                      label="رفع الغلاف"
-                      onUploaded={([url]) => {
-                        if (url) {
-                          setForm((prev) => ({ ...prev, coverImageUrl: url }));
-                          showToast('تم رفع صورة الغلاف.');
-                        }
-                      }}
-                      onError={(msg) => showToast(msg, 'error')}
-                    />
-                  </div>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={form.coverImageUrl}
+                    onChange={(e) => setForm({ ...form, coverImageUrl: e.target.value })}
+                    placeholder="https://..."
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left"
+                  />
                 </div>
                 <div className="h-24 rounded-xl overflow-hidden border border-zinc-800">
                   <SafeImage src={form.coverImageUrl} alt="معاينة الغلاف" className="w-full h-full object-cover" />
@@ -323,25 +309,9 @@ export function AdminProjectsPage() {
               </div>
 
               <div>
-                <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <label className="block text-xs text-zinc-400">
-                    روابط صور المعرض (رابط في كل سطر)
-                  </label>
-                  <MediaUploadButton
-                    kind="image"
-                    multiple
-                    label="رفع صور المعرض"
-                    onUploaded={(urls) => {
-                      if (urls.length > 0) {
-                        setGalleryText((prev) =>
-                          [...prev.split('\n').map((s) => s.trim()).filter(Boolean), ...urls].join('\n')
-                        );
-                        showToast(`تم رفع ${urls.length} صورة للمعرض.`);
-                      }
-                    }}
-                    onError={(msg) => showToast(msg, 'error')}
-                  />
-                </div>
+                <label className="block text-xs text-zinc-400 mb-1.5">
+                  روابط صور المعرض (رابط في كل سطر)
+                </label>
                 <textarea
                   rows={2}
                   dir="ltr"
@@ -353,32 +323,22 @@ export function AdminProjectsPage() {
 
               <div>
                 <label className="block text-xs text-zinc-400 mb-1.5">
-                  رابط الفيديو (YouTube أو Vimeo أو رفع ملف .mp4)
+                  رابط الفيديو (YouTube أو Vimeo)
                 </label>
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <input
-                    type="text"
-                    dir="ltr"
-                    value={form.videoUrl}
-                    onChange={(e) => setForm({ ...form, videoUrl: e.target.value })}
-                    placeholder="https://youtube.com/watch?v=... أو ارفع فيديو"
-                    className="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left"
-                  />
-                  <MediaUploadButton
-                    kind="video"
-                    label="رفع فيديو"
-                    onUploaded={([url]) => {
-                      if (url) {
-                        setForm((prev) => ({ ...prev, videoUrl: url }));
-                        showToast('تم رفع الفيديو بنجاح.');
-                      }
-                    }}
-                    onError={(msg) => showToast(msg, 'error')}
-                  />
-                </div>
+                <input
+                  type="text"
+                  dir="ltr"
+                  value={form.videoUrl}
+                  onChange={(e) => setForm({ ...form, videoUrl: e.target.value })}
+                  placeholder="https://youtube.com/watch?v=..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left"
+                />
                 {form.videoUrl && (
                   <div className="mt-3 max-w-md">
-                    <VideoEmbed url={form.videoUrl} title="معاينة الفيديو" />
+                    <VideoEmbed
+                      url={form.videoUrl}
+                      title="معاينة الفيديو"
+                    />
                   </div>
                 )}
               </div>
