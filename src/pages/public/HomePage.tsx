@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUpRight, Check, Copy, Expand, Play, Send, X } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, Check, Copy, Download, Expand, Play, Send, X } from 'lucide-react';
 import {
   CosmicUniverseCanvas,
   type CosmicSceneController,
@@ -9,7 +9,7 @@ import { CosmicFooter } from '../../components/layout/CosmicFooter';
 import { SafeImage, VideoEmbed } from '../../components/common/SafeMedia';
 import { usePageMetadata, usePortfolio } from '../../context/PortfolioContext';
 import type { Planet, Project } from '../../types/portfolio';
-import { sanitizeHref } from '../../utils/validation';
+import { getCvDownloadHref, sanitizeHref } from '../../utils/validation';
 
 export function HomePage() {
   const { bundle } = usePortfolio();
@@ -49,6 +49,8 @@ export function HomePage() {
   }, [bundle.planets]);
 
   const activePlanet = activePlanetId ? planetById[activePlanetId] : null;
+  const cvDownloadHref = getCvDownloadHref(bundle.settings.resumeUrl || '');
+  const safeCvViewHref = sanitizeHref(bundle.settings.resumeUrl || '', false);
 
   const scrollToProjectsSection = useCallback(() => {
     const projectsEl = document.getElementById('projects');
@@ -306,6 +308,32 @@ export function HomePage() {
                   <p className="text-zinc-200">{bundle.settings.availability}</p>
                 </div>
               </div>
+
+              {cvDownloadHref && (
+                <div className="border-t border-white/15 pt-4 flex items-center justify-between gap-4">
+                  <a
+                    href={cvDownloadHref}
+                    download
+                    target={cvDownloadHref.startsWith('/') ? undefined : '_blank'}
+                    rel={cvDownloadHref.startsWith('/') ? undefined : 'noopener noreferrer'}
+                    className="inline-flex items-center gap-2.5 text-xs font-mono uppercase tracking-[0.2em] text-white hover:text-zinc-300 border-b border-white/50 hover:border-white pb-1 transition-colors"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download CV (PDF)</span>
+                  </a>
+                  {safeCvViewHref && (
+                    <a
+                      href={safeCvViewHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-mono uppercase tracking-[0.18em] text-zinc-400 hover:text-white transition-colors"
+                    >
+                      <span>View</span>
+                      <ArrowUpRight className="w-3 h-3" />
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Right Column: Biography, Craft Matrix & Education */}
@@ -652,23 +680,38 @@ export function HomePage() {
                   {bundle.settings.email || 'studio@example.com'}
                 </a>
 
-                <button
-                  type="button"
-                  onClick={() => void handleCopyEmail()}
-                  className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-zinc-400 hover:text-white transition-colors"
-                >
-                  {copiedEmail ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-white" />
-                      <span>Address Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>Copy Address</span>
-                    </>
+                <div className="flex flex-wrap items-center gap-6">
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyEmail()}
+                    className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-zinc-400 hover:text-white transition-colors"
+                  >
+                    {copiedEmail ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-white" />
+                        <span>Address Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy Address</span>
+                      </>
+                    )}
+                  </button>
+
+                  {cvDownloadHref && (
+                    <a
+                      href={cvDownloadHref}
+                      download
+                      target={cvDownloadHref.startsWith('/') ? undefined : '_blank'}
+                      rel={cvDownloadHref.startsWith('/') ? undefined : 'noopener noreferrer'}
+                      className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-white hover:text-zinc-300 border-b border-white/40 hover:border-white pb-0.5 transition-colors"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download CV (PDF)</span>
+                    </a>
                   )}
-                </button>
+                </div>
               </div>
             </div>
 

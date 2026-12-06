@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Pencil, Plus, Trash2, X } from 'lucide-react';
+import { FileUploadButton } from '../../components/admin/FileUploadButton';
 import { SafeImage } from '../../components/common/SafeMedia';
 import { usePageMetadata } from '../../context/PortfolioContext';
 import { deletePortfolioDocument, saveCertification } from '../../services/firestoreService';
@@ -155,14 +156,27 @@ export function AdminCertificationsPage() {
               </div>
               <div>
                 <label className="block text-xs text-zinc-400 mb-1.5">رابط صورة الشهادة</label>
-                <input
-                  type="text"
-                  dir="ltr"
-                  value={form.imageUrl}
-                  onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-                  placeholder="https://..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left"
-                />
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={form.imageUrl}
+                    onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
+                    placeholder="https://... أو ارفع صورة"
+                    className="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left"
+                  />
+                  <FileUploadButton
+                    kind="image"
+                    label="رفع صورة"
+                    onUploaded={([url]) => {
+                      if (url) {
+                        setForm((prev) => ({ ...prev, imageUrl: url }));
+                        showToast('تم رفع صورة الشهادة وحفظها في مجلد public.');
+                      }
+                    }}
+                    onError={(msg) => showToast(msg, 'error')}
+                  />
+                </div>
               </div>
               {form.imageUrl && (
                 <div className="h-24 w-44 rounded-xl overflow-hidden border border-zinc-800">

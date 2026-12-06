@@ -83,6 +83,18 @@ export function sanitizeHref(raw: string, allowMailto = false): string | null {
   return isSafeMediaOrWebUrl(trimmed, allowMailto) ? trimmed : null;
 }
 
+export function getCvDownloadHref(rawResumeUrl: string): string | null {
+  const safe = sanitizeHref(rawResumeUrl, false);
+  if (!safe) return null;
+  if (safe.startsWith('/uploads/cv/')) {
+    const fileName = safe.slice('/uploads/cv/'.length).split('?')[0];
+    if (fileName) {
+      return `/api/cv/download?file=${encodeURIComponent(fileName)}`;
+    }
+  }
+  return safe;
+}
+
 export interface ParsedVideo {
   type: 'youtube' | 'vimeo' | 'mp4' | 'invalid';
   embedUrl: string;

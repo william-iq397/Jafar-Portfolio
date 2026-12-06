@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { FileUploadButton } from '../../components/admin/FileUploadButton';
 import { SafeImage } from '../../components/common/SafeMedia';
 import { usePageMetadata } from '../../context/PortfolioContext';
 import { deletePortfolioDocument, savePlanet } from '../../services/firestoreService';
@@ -367,14 +368,27 @@ export function AdminPlanetsPage() {
                 <label className="block text-xs text-zinc-400 mb-1.5">
                   رابط خريطة سطح الكوكب
                 </label>
-                <input
-                  type="text"
-                  dir="ltr"
-                  value={form.textureUrl}
-                  onChange={(e) => setForm({ ...form, textureUrl: e.target.value })}
-                  placeholder="https://..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left"
-                />
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={form.textureUrl}
+                    onChange={(e) => setForm({ ...form, textureUrl: e.target.value })}
+                    placeholder="https://... أو ارفع صورة خامة"
+                    className="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left"
+                  />
+                  <FileUploadButton
+                    kind="image"
+                    label="رفع خامة"
+                    onUploaded={([url]) => {
+                      if (url) {
+                        setForm((prev) => ({ ...prev, textureUrl: url }));
+                        showToast('تم رفع صورة الخامة وحفظها في مجلد public.');
+                      }
+                    }}
+                    onError={(msg) => showToast(msg, 'error')}
+                  />
+                </div>
               </div>
 
               {form.textureUrl && (
