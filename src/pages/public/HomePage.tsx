@@ -9,6 +9,7 @@ import { CosmicFooter } from '../../components/layout/CosmicFooter';
 import { SafeImage, VideoEmbed } from '../../components/common/SafeMedia';
 import { usePageMetadata, usePortfolio } from '../../context/PortfolioContext';
 import { downloadCvAsset, resolveMediaUrl } from '../../services/firestoreMediaService';
+import { warmDriveVideoAssets } from '../../services/googleDriveService';
 import type { Planet, Project } from '../../types/portfolio';
 import { sanitizeHref } from '../../utils/validation';
 
@@ -40,6 +41,12 @@ export function HomePage() {
     if (!activePlanetId) return bundle.projects;
     return bundle.projects.filter((p) => p.planetId === activePlanetId);
   }, [bundle.projects, activePlanetId]);
+
+  useEffect(() => {
+    filteredProjects.forEach((p) => {
+      if (p.videoUrl) warmDriveVideoAssets(p.videoUrl);
+    });
+  }, [filteredProjects]);
 
   const planetById = useMemo(() => {
     const map: Record<string, Planet> = {};
@@ -604,6 +611,8 @@ export function HomePage() {
                       className={`lg:col-span-7 group relative overflow-hidden bg-black cursor-pointer ${
                         isReversed ? 'lg:order-2' : ''
                       }`}
+                      onMouseEnter={() => warmDriveVideoAssets(project.videoUrl)}
+                      onFocus={() => warmDriveVideoAssets(project.videoUrl)}
                       onClick={() => setSelectedProject(project)}
                     >
                       <div className="aspect-[16/10] w-full overflow-hidden">
@@ -665,6 +674,7 @@ export function HomePage() {
                       <div className="pt-3 flex flex-wrap items-center gap-6 text-xs font-mono uppercase tracking-[0.18em]">
                         <button
                           type="button"
+                          onMouseEnter={() => warmDriveVideoAssets(project.videoUrl)}
                           onClick={() => setSelectedProject(project)}
                           className="text-white hover:text-zinc-300 border-b border-white/50 hover:border-white pb-0.5 transition-colors"
                         >

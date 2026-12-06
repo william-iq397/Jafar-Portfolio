@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { HardDrive, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { FileUploadButton } from '../../components/admin/FileUploadButton';
+import { GoogleDriveVideoPicker } from '../../components/admin/GoogleDriveVideoPicker';
 import { SafeImage, VideoEmbed } from '../../components/common/SafeMedia';
 import { usePageMetadata } from '../../context/PortfolioContext';
 import { deletePortfolioDocument, saveProject } from '../../services/firestoreService';
@@ -34,6 +35,7 @@ export function AdminProjectsPage() {
   const [techText, setTechText] = useState('');
   const [galleryText, setGalleryText] = useState('');
   const [saving, setSaving] = useState(false);
+  const [drivePickerOpen, setDrivePickerOpen] = useState(false);
 
   usePageMetadata('إدارة المشاريع — لوحة التحكم');
 
@@ -352,15 +354,25 @@ export function AdminProjectsPage() {
               </div>
 
               <div>
-                <label className="block text-xs text-zinc-400 mb-1.5">
-                  رابط الفيديو (YouTube أو Vimeo)
-                </label>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                  <label className="block text-xs text-zinc-400">
+                    رابط الفيديو (Google Drive أو YouTube أو Vimeo)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setDrivePickerOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-700 bg-[#121521] hover:bg-[#191d2d] text-[11px] font-medium text-zinc-100 transition-colors"
+                  >
+                    <HardDrive className="w-3.5 h-3.5" />
+                    <span>اختيار أو رفع من Google Drive</span>
+                  </button>
+                </div>
                 <input
                   type="text"
                   dir="ltr"
                   value={form.videoUrl}
                   onChange={(e) => setForm({ ...form, videoUrl: e.target.value })}
-                  placeholder="https://youtube.com/watch?v=..."
+                  placeholder="https://drive.google.com/file/d/.../view أو رابط YouTube"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left"
                 />
                 {form.videoUrl && (
@@ -470,6 +482,19 @@ export function AdminProjectsPage() {
           </div>
         </div>
       )}
+
+      <GoogleDriveVideoPicker
+        open={drivePickerOpen}
+        onClose={() => setDrivePickerOpen(false)}
+        onSelectVideo={({ videoUrl, name }) => {
+          setForm((prev) => ({
+            ...prev,
+            videoUrl,
+            coverImageUrl: prev.coverImageUrl || videoUrl,
+          }));
+          showToast(`تم ربط الفيديو «${name}» من Google Drive بنجاح.`);
+        }}
+      />
     </div>
   );
 }

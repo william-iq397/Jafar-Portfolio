@@ -68,6 +68,9 @@ export function isSafeMediaOrWebUrl(raw: string, allowMailto = false): boolean {
   if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
     return true; // local static asset path e.g. /src/assets/... or /resume.pdf
   }
+  if (trimmed.startsWith('gdrive://') && extractGoogleDriveFileId(trimmed)) {
+    return true;
+  }
   try {
     const parsed = new URL(trimmed);
     const allowedProtocols = allowMailto ? ['http:', 'https:', 'mailto:'] : ['http:', 'https:'];
@@ -96,14 +99,64 @@ export function getCvDownloadHref(rawResumeUrl: string): string | null {
 }
 
 export interface ParsedVideo {
-  type: 'youtube' | 'vimeo' | 'mp4' | 'invalid';
+  type: 'youtube' | 'vimeo' | 'gdrive' | 'mp4' | 'invalid';
   embedUrl: string;
   videoId?: string;
+  thumbnailUrl?: string;
+  directUrl?: string;
+}
+
+export function extractGoogleDriveFileId(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  if (trimmed.startsWith('gdrive://')) {
+    const id = trimmed.slice('gdrive://'.length).split(/[/?#]/)[0];
+    return /^[a-zA-Z0-9_-]{10,120}$/.test(id) ? id : null;
+  }
+
+  try {
+    const url = new URL(trimmed);
+    const host = url.hostname.toLowerCase();
+    if (
+      host !== 'drive.google.com' &&
+      host !== 'docs.google.com' &&
+      host !== 'drive.usercontent.google.com'
+    ) {
+      return null;
+    }
+
+    const filePathMatch = url.pathname.match(/\/(?:file\/)?d\/([a-zA-Z0-9_-]{10,120})/);
+    if (filePathMatch?.[1]) {
+      return filePathMatch[1];
+    }
+
+    const queryId = url.searchParams.get('id');
+    if (queryId && /^[a-zA-Z0-9_-]{10,120}$/.test(queryId)) {
+      return queryId;
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 export function parseVideoUrl(raw: string): ParsedVideo | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
+
+  const gdriveId = extractGoogleDriveFileId(trimmed);
+  if (gdriveId) {
+    return {
+      type: 'gdrive',
+      videoId: gdriveId,
+      embedUrl: `https://drive.google.com/file/d/${gdriveId}/preview`,
+      thumbnailUrl: `https://drive.google.com/thumbnail?id=${gdriveId}&sz=w1280`,
+      directUrl: `https://drive.google.com/file/d/${gdriveId}/view`,
+    };
+  }
+
   if (!isSafeMediaOrWebUrl(trimmed, false)) {
     return { type: 'invalid', embedUrl: '' };
   }
