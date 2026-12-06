@@ -14,9 +14,11 @@ import {
   X,
 } from 'lucide-react';
 import {
+  canSwitchDriveAccount,
   connectGoogleDrive,
   deleteDriveVideo,
   getCachedDriveAccessToken,
+  getConnectedDriveAccountEmail,
   initDriveAuthListener,
   listDriveVideos,
   makeDriveFilePublic,
@@ -120,11 +122,11 @@ export function GoogleDriveVideoPicker({
 
   if (!open) return null;
 
-  const handleConnect = async () => {
+  const handleConnect = async (switchAccount = false) => {
     setConnecting(true);
     setError('');
     try {
-      const { accessToken: freshToken } = await connectGoogleDrive();
+      const { accessToken: freshToken } = await connectGoogleDrive({ switchAccount });
       setAccessToken(freshToken);
       await loadVideos(freshToken);
     } catch (err) {
@@ -133,6 +135,9 @@ export function GoogleDriveVideoPicker({
       setConnecting(false);
     }
   };
+
+  const connectedDriveEmail = getConnectedDriveAccountEmail();
+  const allowAccountSwitch = canSwitchDriveAccount();
 
   const handleSelectExisting = (video: DriveVideoItem) => {
     if (!video.isPublic) {
@@ -267,11 +272,24 @@ export function GoogleDriveVideoPicker({
                 مكتبة فيديوهات Google Drive
               </h2>
               <p className="text-xs text-zinc-400">
-                اختر فيديو مخزّناً في Google Drive أو ارفع فيديو جديداً ببث متكيّف سريع
+                {accessToken && connectedDriveEmail
+                  ? `متصل بحساب Drive: ${connectedDriveEmail}`
+                  : 'اختر فيديو مخزّناً في Google Drive أو ارفع فيديو جديداً ببث متكيّف سريع'}
               </p>
             </div>
           </div>
-          <button
+          <div className="flex items-center gap-2">
+            {accessToken && allowAccountSwitch && (
+              <button
+                type="button"
+                disabled={connecting || uploading}
+                onClick={() => void handleConnect(true)}
+                className="px-3 py-1.5 rounded-lg border border-zinc-700 bg-[#121521] text-[11px] text-zinc-300 hover:text-white disabled:opacity-40"
+              >
+                {connecting ? 'جارٍ التبديل...' : 'تبديل حساب Drive'}
+              </button>
+            )}
+            <button
             type="button"
             onClick={() => {
               if (!uploading) onClose();
@@ -282,6 +300,7 @@ export function GoogleDriveVideoPicker({
           >
             <X className="w-5 h-5" />
           </button>
+          </div>
         </div>
 
         {/* Body */}

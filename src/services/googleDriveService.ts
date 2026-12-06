@@ -1,4 +1,13 @@
-import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, type User } from 'firebase/auth';
+import {
+  GoogleAuthProvider,
+  linkWithPopup,
+  onAuthStateChanged,
+  reauthenticateWithPopup,
+  signInWithPopup,
+  unlink,
+  type User,
+  type UserCredential,
+} from 'firebase/auth';
 import { auth } from '../firebase';
 import { extractGoogleDriveFileId } from '../utils/validation';
 
@@ -51,6 +60,19 @@ export function getCachedDriveAccessToken(): string | null {
   return cachedDriveAccessToken;
 }
 
+export function getConnectedDriveAccountEmail(): string | null {
+  const user = auth?.currentUser;
+  if (!user) return null;
+  const googleProfile = user.providerData.find((p) => p.providerId === 'google.com');
+  return googleProfile?.email || user.email || null;
+}
+
+export function canSwitchDriveAccount(): boolean {
+  const user = auth?.currentUser;
+  if (!user) return false;
+  return user.providerData.some((p) => p.providerId === 'password');
+}
+
 export function initDriveAuthListener(
   onTokenStateChange?: (hasToken: boolean, user: User | null) => void
 ): () => void {
@@ -69,12 +91,65 @@ export function initDriveAuthListener(
   });
 }
 
-export async function connectGoogleDrive(): Promise<{ user: User; accessToken: string }> {
+function mapDriveAuthError(err: unknown): Error {
+  const code = (err as { code?: string })?.code || '';
+  if (code === 'auth/popup-closed-by-user') {
+    return new Error('تم إغلاق نافذة تسجيل الدخول بحساب Google قبل إتمام الربط.');
+  }
+  if (code === 'auth/popup-blocked') {
+    return new Error('حظر المتصفح النافذة المنبثقة. يرجى السماح بالنوافذ المنبثقة لهذا الموقع ثم المحاولة مجدداً.');
+  }
+  if (code === 'auth/unauthorized-domain') {
+    return new Error('نطاق الموقع غير مضاف في Authorized domains داخل Firebase Authentication.');
+  }
+  if (code === 'auth/credential-already-in-use') {
+    return new Error(
+      'حساب Google هذا مرتبط مسبقاً بمستخدم مستقل في Firebase. يمكنك اختيار حساب Google آخر أو فك ارتباطه القديم من Firebase Authentication.'
+    );
+  }
+  return err instanceof Error ? err : new Error('تعذر الاتصال بحساب Google Drive.');
+}
+
+export async function connectGoogleDrive(
+  options: { switchAccount?: boolean } = {}
+): Promise<{ user: User; accessToken: string }> {
   if (!auth) {
     throw new Error('لم يتم تهيئة مصادقة Firebase بعد.');
   }
 
-  const result = await signInWithPopup(auth, driveProvider);
+  const currentUser = auth.currentUser;
+  let result: UserCredential;
+
+  try {
+    if (!currentUser) {
+      result = await signInWithPopup(auth, driveProvider);
+    } else {
+      const hasPassword = currentUser.providerData.some((p) => p.providerId === 'password');
+      const hasGoogle = currentUser.providerData.some((p) => p.providerId === 'google.com');
+
+      if (options.switchAccount && hasGoogle && hasPassword) {
+        await unlink(currentUser, 'google.com');
+        result = await linkWithPopup(currentUser, driveProvider);
+      } else if (!hasGoogle) {
+        result = await linkWithPopup(currentUser, driveProvider);
+      } else {
+        try {
+          result = await reauthenticateWithPopup(currentUser, driveProvider);
+        } catch (reauthErr) {
+          const code = (reauthErr as { code?: string })?.code || '';
+          if (code === 'auth/user-mismatch' && hasPassword) {
+            await unlink(currentUser, 'google.com');
+            result = await linkWithPopup(currentUser, driveProvider);
+          } else {
+            throw reauthErr;
+          }
+        }
+      }
+    }
+  } catch (err) {
+    throw mapDriveAuthError(err);
+  }
+
   const credential = GoogleAuthProvider.credentialFromResult(result);
   if (!credential?.accessToken) {
     throw new Error('تعذر الحصول على رمز الوصول إلى Google Drive. يرجى المحاولة مرة أخرى.');
