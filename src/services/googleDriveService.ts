@@ -19,7 +19,10 @@ const MAX_CHUNK_RETRIES = 3;
 
 const driveProvider = new GoogleAuthProvider();
 DRIVE_SCOPES.forEach((scope) => driveProvider.addScope(scope));
-driveProvider.setCustomParameters({ prompt: 'consent select_account' });
+driveProvider.setCustomParameters({
+  prompt: 'consent select_account',
+  include_granted_scopes: 'true',
+});
 
 // In-memory access token cache ONLY (never stored in localStorage/sessionStorage)
 let cachedDriveAccessToken: string | null = null;
@@ -155,6 +158,39 @@ export async function connectGoogleDrive(
     throw new Error('تعذر الحصول على رمز الوصول إلى Google Drive. يرجى المحاولة مرة أخرى.');
   }
 
+  // Verify the user actually checked the Google Drive consent box (granular permissions)
+  try {
+    const infoRes = await fetch(
+      `https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=${encodeURIComponent(
+        credential.accessToken
+      )}`
+    );
+    if (infoRes.ok) {
+      const info = (await infoRes.json()) as { scope?: string };
+      const granted = (info.scope || '').split(/\s+/);
+      const hasDriveScope = granted.some(
+        (s) =>
+          s === 'https://www.googleapis.com/auth/drive' ||
+          s === 'https://www.googleapis.com/auth/drive.file' ||
+          s === 'https://www.googleapis.com/auth/drive.readonly'
+      );
+      if (!hasDriveScope) {
+        clearDriveAccessToken();
+        throw new Error(
+          'لم يتم منح صلاحية Google Drive في نافذة الموافقة. يرجى الضغط على "Sign in with Google" وتحديد مربع صلاحية Google Drive بالكامل، والتأكد من إضافة البريد ضمن Test users في Google Cloud.'
+        );
+      }
+    }
+  } catch (scopeCheckErr) {
+    if (
+      scopeCheckErr instanceof Error &&
+      scopeCheckErr.message.includes('لم يتم منح صلاحية Google Drive')
+    ) {
+      throw scopeCheckErr;
+    }
+    // Ignore transient tokeninfo network failures; Drive API call will validate next
+  }
+
   cachedDriveAccessToken = credential.accessToken;
   // OAuth access tokens typically live ~55-60 mins; refresh safely before expiry
   cachedTokenExpiresAt = Date.now() + 50 * 60 * 1000;
@@ -189,14 +225,38 @@ async function driveJsonFetch<T>(url: string, token: string, init?: RequestInit)
 
   if (!res.ok) {
     let message = `Google Drive API error (${res.status})`;
+    let rawReason = '';
     try {
-      const payload = (await res.json()) as { error?: { message?: string } };
+      const payload = (await res.json()) as {
+        error?: {
+          message?: string;
+          errors?: Array<{ reason?: string }>;
+          details?: Array<{ reason?: string }>;
+        };
+      };
       if (payload?.error?.message) {
         message = payload.error.message;
       }
+      rawReason = [
+        payload?.error?.errors?.[0]?.reason || '',
+        payload?.error?.details?.[0]?.reason || '',
+      ].join(' ');
     } catch {
       // keep default message
     }
+
+    if (
+      res.status === 403 &&
+      (rawReason.includes('ACCESS_TOKEN_SCOPE_INSUFFICIENT') ||
+        rawReason.includes('insufficientPermissions') ||
+        message.toLowerCase().includes('insufficient authentication scopes'))
+    ) {
+      clearDriveAccessToken();
+      throw new Error(
+        'صلاحية الوصول إلى Google Drive غير مفعّلة في هذا الرمز. أعد الضغط على "Sign in with Google" وتأكد من تحديد مربع الموافقة على Google Drive بالكامل، ومن تفعيل Drive API وإضافة الحساب ضمن Test users في Google Cloud.'
+      );
+    }
+
     throw new Error(message);
   }
 

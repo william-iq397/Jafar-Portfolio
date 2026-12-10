@@ -324,12 +324,15 @@ export function GoogleDriveVideoPicker({
                   قم بتسجيل الدخول بحساب Google لعرض الفيديوهات المخزنة في Google Drive أو رفع فيديوهات جديدة مباشرة بجودة متكيفة مع سرعة الإنترنت.
                 </p>
               </div>
-              <div className="pt-2 flex justify-center">
+              <div className="pt-2 flex flex-col items-center gap-3">
                 <GoogleSignInButton
                   onClick={() => void handleConnect()}
                   loading={connecting}
                   label="Sign in with Google"
                 />
+                <p className="text-[11px] text-zinc-500 max-w-sm leading-relaxed">
+                  عند ظهور نافذة موافقة Google، تأكد من تفعيل مربع الصلاحية الخاص بملفات Google Drive (أو Select all) حتى تظهر الفيديوهات وتتمكن من رفعها.
+                </p>
               </div>
             </div>
           ) : (
