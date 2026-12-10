@@ -403,3 +403,30 @@ export const DEFAULT_DEMO_BUNDLE: PortfolioBundle = {
   socialLinks: DEMO_SOCIAL_LINKS,
   isDemoFallback: true,
 };
+
+export const EMPTY_PORTFOLIO_BUNDLE: PortfolioBundle = {
+  settings: {
+    ownerName: '',
+    initials: '',
+    headline: '',
+    introText: '',
+    bio: '',
+    profileImageUrl: '',
+    location: '',
+    yearsExperience: 0,
+    availability: '',
+    email: '',
+    resumeUrl: '',
+    soundEnabledDefault: false,
+    interests: [],
+    isDemo: false,
+  },
+  planets: [],
+  projects: [],
+  experience: [],
+  skills: [],
+  education: [],
+  certifications: [],
+  socialLinks: [],
+  isDemoFallback: false,
+};

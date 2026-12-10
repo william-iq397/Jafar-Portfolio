@@ -16,6 +16,7 @@ import {
 import { auth, db } from '../firebase';
 import {
   DEFAULT_DEMO_BUNDLE,
+  EMPTY_PORTFOLIO_BUNDLE,
   DEMO_CERTIFICATIONS,
   DEMO_EDUCATION,
   DEMO_EXPERIENCE,
@@ -99,7 +100,7 @@ export async function checkAdminDocExists(uid: string): Promise<boolean> {
  */
 export async function fetchPublicPortfolioBundle(): Promise<PortfolioBundle> {
   if (!db) {
-    return DEFAULT_DEMO_BUNDLE;
+    return EMPTY_PORTFOLIO_BUNDLE;
   }
 
   try {
@@ -130,7 +131,7 @@ export async function fetchPublicPortfolioBundle(): Promise<PortfolioBundle> {
       !experienceSnap.empty;
 
     if (!hasAnyFirestoreData) {
-      return DEFAULT_DEMO_BUNDLE;
+      return EMPTY_PORTFOLIO_BUNDLE;
     }
 
     const settings: GeneralSettings = settingsSnap.exists()
@@ -156,9 +157,8 @@ export async function fetchPublicPortfolioBundle(): Promise<PortfolioBundle> {
       isDemoFallback: false,
     };
   } catch (error) {
-    // Graceful fallback if Firestore index or rules block unseeded reads, while logging diagnostic info
-    console.warn('Portfolio fetch fell back to demo data:', error);
-    return DEFAULT_DEMO_BUNDLE;
+    console.warn('Portfolio fetch fell back to empty bundle:', error);
+    return EMPTY_PORTFOLIO_BUNDLE;
   }
 }
 

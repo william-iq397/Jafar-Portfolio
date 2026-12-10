@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { DEFAULT_DEMO_BUNDLE } from '../data/demoData';
+import { EMPTY_PORTFOLIO_BUNDLE } from '../data/demoData';
 import { fetchPublicPortfolioBundle } from '../services/firestoreService';
 import type { PortfolioBundle } from '../types/portfolio';
 
@@ -39,7 +39,7 @@ const PortfolioContext = createContext<PortfolioContextValue | undefined>(undefi
 
 export function PortfolioProvider({ children }: { children: React.ReactNode }) {
   const [initialCache] = useState<PortfolioBundle | null>(() => readCachedBundle());
-  const [bundle, setBundle] = useState<PortfolioBundle>(initialCache ?? DEFAULT_DEMO_BUNDLE);
+  const [bundle, setBundle] = useState<PortfolioBundle>(initialCache ?? EMPTY_PORTFOLIO_BUNDLE);
   const [loading, setLoading] = useState(!initialCache);
 
   const refreshPortfolio = useCallback(async (background = false) => {
