@@ -9,9 +9,16 @@ interface SafeImageProps {
   alt: string;
   className?: string;
   fallbackLabel?: string;
+  priority?: boolean;
 }
 
-export function SafeImage({ src, alt, className = '', fallbackLabel }: SafeImageProps) {
+export function SafeImage({
+  src,
+  alt,
+  className = '',
+  fallbackLabel,
+  priority = false,
+}: SafeImageProps) {
   const [failed, setFailed] = useState(false);
   const safeSrc = src ? sanitizeHref(src, false) : null;
   const driveId = safeSrc ? extractGoogleDriveFileId(safeSrc) : null;
@@ -77,7 +84,9 @@ export function SafeImage({ src, alt, className = '', fallbackLabel }: SafeImage
     <img
       src={resolvedSrc}
       alt={alt}
-      loading="lazy"
+      loading={priority ? 'eager' : 'lazy'}
+      fetchPriority={priority ? 'high' : 'auto'}
+      decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       className={className}

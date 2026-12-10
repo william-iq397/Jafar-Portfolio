@@ -96,6 +96,7 @@ export function initDriveAuthListener(
 
 function mapDriveAuthError(err: unknown): Error {
   const code = (err as { code?: string })?.code || '';
+  const rawMsg = err instanceof Error ? err.message.toLowerCase() : '';
   if (code === 'auth/popup-closed-by-user') {
     return new Error('تم إغلاق نافذة تسجيل الدخول بحساب Google قبل إتمام الربط.');
   }
@@ -105,9 +106,19 @@ function mapDriveAuthError(err: unknown): Error {
   if (code === 'auth/unauthorized-domain') {
     return new Error('نطاق الموقع غير مضاف في Authorized domains داخل Firebase Authentication.');
   }
+  if (
+    code === 'auth/access-denied' ||
+    rawMsg.includes('access_denied') ||
+    rawMsg.includes('verification') ||
+    rawMsg.includes('testers')
+  ) {
+    return new Error(
+      'حظر Google تسجيل الدخول لأن التطبيق في وضع الاختبار (Testing) ولم يُضَف هذا البريد إلى Test users في Google Cloud. يمكنك إضافته هناك خلال ثوانٍ، أو استخدام تبويب «ربط رابط Drive مباشر» الآن بدون تسجيل دخول!'
+    );
+  }
   if (code === 'auth/credential-already-in-use') {
     return new Error(
-      'حساب Google هذا مرتبط مسبقاً بمستخدم مستقل في Firebase. يمكنك اختيار حساب Google آخر أو فك ارتباطه القديم من Firebase Authentication.'
+      'حساب Google هذا مرتبط مسبقاً بمستخدم مستقل في Firebase. يمكنك اختيار حساب Google آخر أو استخدام تبويب «ربط رابط Drive مباشر» فوراً.'
     );
   }
   return err instanceof Error ? err : new Error('تعذر الاتصال بحساب Google Drive.');
@@ -207,6 +218,27 @@ function buildCanonicalDriveUrl(fileId: string): string {
 
 export function buildDriveThumbnailUrl(fileId: string, size = 1280): string {
   return `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w${size}`;
+}
+
+export function normalizeGoogleDriveVideoInput(rawInput: string): {
+  fileId: string;
+  url: string;
+  thumbnailUrl: string;
+} | null {
+  const trimmed = rawInput.trim();
+  if (!trimmed) return null;
+
+  const fromUrl = extractGoogleDriveFileId(trimmed);
+  const fileId =
+    fromUrl || (/^[a-zA-Z0-9_-]{15,120}$/.test(trimmed) ? trimmed : null);
+
+  if (!fileId) return null;
+
+  return {
+    fileId,
+    url: buildCanonicalDriveUrl(fileId),
+    thumbnailUrl: buildDriveThumbnailUrl(fileId, 1280),
+  };
 }
 
 async function driveJsonFetch<T>(url: string, token: string, init?: RequestInit): Promise<T> {

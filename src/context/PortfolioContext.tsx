@@ -3,6 +3,32 @@ import { DEFAULT_DEMO_BUNDLE } from '../data/demoData';
 import { fetchPublicPortfolioBundle } from '../services/firestoreService';
 import type { PortfolioBundle } from '../types/portfolio';
 
+const PORTFOLIO_CACHE_KEY = 'eh_portfolio_bundle_v1';
+
+function readCachedBundle(): PortfolioBundle | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(PORTFOLIO_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PortfolioBundle;
+    if (!parsed || !parsed.settings || !Array.isArray(parsed.projects)) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedBundle(data: PortfolioBundle): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(PORTFOLIO_CACHE_KEY, JSON.stringify(data));
+  } catch {
+    // Ignore storage quota / private mode restrictions
+  }
+}
+
 interface PortfolioContextValue {
   bundle: PortfolioBundle;
   loading: boolean;
@@ -12,29 +38,33 @@ interface PortfolioContextValue {
 const PortfolioContext = createContext<PortfolioContextValue | undefined>(undefined);
 
 export function PortfolioProvider({ children }: { children: React.ReactNode }) {
-  const [bundle, setBundle] = useState<PortfolioBundle>(DEFAULT_DEMO_BUNDLE);
-  const [loading, setLoading] = useState(true);
+  const [initialCache] = useState<PortfolioBundle | null>(() => readCachedBundle());
+  const [bundle, setBundle] = useState<PortfolioBundle>(initialCache ?? DEFAULT_DEMO_BUNDLE);
+  const [loading, setLoading] = useState(!initialCache);
 
-  const refreshPortfolio = useCallback(async () => {
-    setLoading(true);
+  const refreshPortfolio = useCallback(async (background = false) => {
+    if (!background) {
+      setLoading(true);
+    }
     try {
       const data = await fetchPublicPortfolioBundle();
       setBundle(data);
+      writeCachedBundle(data);
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void refreshPortfolio();
-  }, [refreshPortfolio]);
+    void refreshPortfolio(Boolean(initialCache));
+  }, [refreshPortfolio, initialCache]);
 
   return (
     <PortfolioContext.Provider
       value={{
         bundle,
         loading,
-        refreshPortfolio,
+        refreshPortfolio: () => refreshPortfolio(false),
       }}
     >
       {children}

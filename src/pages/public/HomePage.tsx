@@ -620,6 +620,7 @@ export function HomePage() {
                           src={project.coverImageUrl}
                           alt={project.title}
                           fallbackLabel={project.title}
+                          priority={idx < 2}
                           className="w-full h-full object-cover grayscale contrast-[1.08] group-hover:scale-[1.025] transition-transform duration-700"
                         />
                       </div>
@@ -878,6 +879,7 @@ export function HomePage() {
                   src={selectedProject.coverImageUrl}
                   alt={selectedProject.title}
                   fallbackLabel={selectedProject.title}
+                  priority
                   className="w-full h-full object-cover grayscale contrast-[1.08]"
                 />
               </div>
