@@ -254,7 +254,7 @@ export async function resolveMediaUrl(rawUrl?: string): Promise<string | null> {
   if (!trimmed.startsWith('/media/')) {
     return trimmed;
   }
-  const mediaId = trimmed.slice('/media/'.length).split('?')[0];
+  const mediaId = trimmed.slice('/media/'.length).split(/[?#]/)[0];
   if (!mediaId) return null;
 
   const resolved = await fetchFirestoreMediaBlob(mediaId);
@@ -269,7 +269,7 @@ export async function downloadCvAsset(
   if (!safe) return false;
 
   if (safe.startsWith('/media/')) {
-    const mediaId = safe.slice('/media/'.length).split('?')[0];
+    const mediaId = safe.slice('/media/'.length).split(/[?#]/)[0];
     const resolved = await fetchFirestoreMediaBlob(mediaId);
     if (!resolved) return false;
 

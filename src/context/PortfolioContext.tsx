@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { EMPTY_PORTFOLIO_BUNDLE } from '../data/demoData';
 import { fetchPublicPortfolioBundle } from '../services/firestoreService';
 import type { PortfolioBundle } from '../types/portfolio';
@@ -42,7 +42,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
   const [bundle, setBundle] = useState<PortfolioBundle>(initialCache ?? EMPTY_PORTFOLIO_BUNDLE);
   const [loading, setLoading] = useState(!initialCache);
 
-  const refreshPortfolio = useCallback(async (background = false) => {
+  const runRefresh = useCallback(async (background = false) => {
     if (!background) {
       setLoading(true);
     }
@@ -55,18 +55,23 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const refreshPortfolio = useCallback(() => runRefresh(false), [runRefresh]);
+
   useEffect(() => {
-    void refreshPortfolio(Boolean(initialCache));
-  }, [refreshPortfolio, initialCache]);
+    void runRefresh(Boolean(initialCache));
+  }, [runRefresh, initialCache]);
+
+  const contextValue = useMemo<PortfolioContextValue>(
+    () => ({
+      bundle,
+      loading,
+      refreshPortfolio,
+    }),
+    [bundle, loading, refreshPortfolio]
+  );
 
   return (
-    <PortfolioContext.Provider
-      value={{
-        bundle,
-        loading,
-        refreshPortfolio: () => refreshPortfolio(false),
-      }}
-    >
+    <PortfolioContext.Provider value={contextValue}>
       {children}
     </PortfolioContext.Provider>
   );

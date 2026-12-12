@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ExternalLink, ImageOff, RotateCw } from 'lucide-react';
 import { resolveMediaUrl } from '../../services/firestoreMediaService';
 import { buildDriveThumbnailUrl, warmDriveVideoAssets } from '../../services/googleDriveService';
+import { stripCoverImageDimensions } from '../../utils/coverImageSpec';
 import { extractGoogleDriveFileId, parseVideoUrl, sanitizeHref } from '../../utils/validation';
 
 interface SafeImageProps {
@@ -10,6 +11,7 @@ interface SafeImageProps {
   className?: string;
   fallbackLabel?: string;
   priority?: boolean;
+  imgStyle?: React.CSSProperties;
 }
 
 export function SafeImage({
@@ -18,9 +20,11 @@ export function SafeImage({
   className = '',
   fallbackLabel,
   priority = false,
+  imgStyle,
 }: SafeImageProps) {
   const [failed, setFailed] = useState(false);
-  const safeSrc = src ? sanitizeHref(src, false) : null;
+  const cleanSrc = stripCoverImageDimensions(src);
+  const safeSrc = cleanSrc ? sanitizeHref(cleanSrc, false) : null;
   const driveId = safeSrc ? extractGoogleDriveFileId(safeSrc) : null;
   const normalizedSrc = driveId ? buildDriveThumbnailUrl(driveId, 1280) : safeSrc;
   const isMediaRef = Boolean(normalizedSrc && normalizedSrc.startsWith('/media/'));
@@ -89,6 +93,7 @@ export function SafeImage({
       decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
+      style={imgStyle}
       className={className}
     />
   );

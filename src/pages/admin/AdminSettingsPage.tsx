@@ -12,16 +12,29 @@ import { useAdminData } from './AdminDataContext';
 export function AdminSettingsPage() {
   const { bundle, refreshAdminData, showToast } = useAdminData();
   const [form, setForm] = useState<GeneralSettings>(bundle.settings);
-  const [interestsText, setInterestsText] = useState(bundle.settings.interests.join(', '));
+  const [interestsText, setInterestsText] = useState((bundle.settings.interests || []).join(', '));
+  const [hasUnsavedEdits, setHasUnsavedEdits] = useState(false);
   const [saving, setSaving] = useState(false);
   const [resolvedCvPreviewUrl, setResolvedCvPreviewUrl] = useState<string | null>(null);
 
   usePageMetadata('الإعدادات العامة — لوحة التحكم');
 
   useEffect(() => {
-    setForm(bundle.settings);
-    setInterestsText(bundle.settings.interests.join(', '));
-  }, [bundle.settings]);
+    if (!hasUnsavedEdits) {
+      setForm({
+        ...bundle.settings,
+        availability: bundle.settings.availability ?? '',
+        location: bundle.settings.location ?? '',
+        interests: Array.isArray(bundle.settings.interests) ? bundle.settings.interests : [],
+      });
+      setInterestsText((bundle.settings.interests || []).join(', '));
+    }
+  }, [bundle.settings, hasUnsavedEdits]);
+
+  const updateForm = (patch: Partial<GeneralSettings>) => {
+    setHasUnsavedEdits(true);
+    setForm((prev) => ({ ...prev, ...patch }));
+  };
 
   useEffect(() => {
     const safe = sanitizeHref(form.resumeUrl || '', false);
@@ -64,6 +77,7 @@ export function AdminSettingsPage() {
         interests,
         isDemo: false,
       });
+      setHasUnsavedEdits(false);
       await refreshAdminData();
       showToast('تم حفظ الإعدادات العامة في قاعدة البيانات.');
     } catch (err) {
@@ -93,8 +107,8 @@ export function AdminSettingsPage() {
             <input
               type="text"
               required
-              value={form.ownerName}
-              onChange={(e) => setForm({ ...form, ownerName: e.target.value })}
+              value={form.ownerName ?? ''}
+              onChange={(e) => updateForm({ ownerName: e.target.value })}
               className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white focus:outline-none focus:border-amber-400/70"
             />
           </div>
@@ -104,8 +118,8 @@ export function AdminSettingsPage() {
               type="text"
               required
               maxLength={12}
-              value={form.initials}
-              onChange={(e) => setForm({ ...form, initials: e.target.value })}
+              value={form.initials ?? ''}
+              onChange={(e) => updateForm({ initials: e.target.value })}
               className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white focus:outline-none focus:border-amber-400/70"
             />
           </div>
@@ -116,8 +130,8 @@ export function AdminSettingsPage() {
           <input
             type="text"
             required
-            value={form.headline}
-            onChange={(e) => setForm({ ...form, headline: e.target.value })}
+            value={form.headline ?? ''}
+            onChange={(e) => updateForm({ headline: e.target.value })}
             className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white focus:outline-none focus:border-amber-400/70"
           />
         </div>
@@ -126,8 +140,8 @@ export function AdminSettingsPage() {
           <label className="block text-xs text-zinc-400 mb-1.5">المقدمة المختصرة في الصفحة الرئيسية</label>
           <textarea
             rows={2}
-            value={form.introText}
-            onChange={(e) => setForm({ ...form, introText: e.target.value })}
+            value={form.introText ?? ''}
+            onChange={(e) => updateForm({ introText: e.target.value })}
             className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white focus:outline-none focus:border-amber-400/70"
           />
         </div>
@@ -136,8 +150,8 @@ export function AdminSettingsPage() {
           <label className="block text-xs text-zinc-400 mb-1.5">السيرة الذاتية التفصيلية (قسم من أنا)</label>
           <textarea
             rows={5}
-            value={form.bio}
-            onChange={(e) => setForm({ ...form, bio: e.target.value })}
+            value={form.bio ?? ''}
+            onChange={(e) => updateForm({ bio: e.target.value })}
             className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white focus:outline-none focus:border-amber-400/70"
           />
         </div>
@@ -151,8 +165,8 @@ export function AdminSettingsPage() {
               <input
                 type="text"
                 dir="ltr"
-                value={form.profileImageUrl}
-                onChange={(e) => setForm({ ...form, profileImageUrl: e.target.value })}
+                value={form.profileImageUrl ?? ''}
+                onChange={(e) => updateForm({ profileImageUrl: e.target.value })}
                 placeholder="https://... أو ارفع صورة"
                 className="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left focus:outline-none focus:border-amber-400/70"
               />
@@ -161,7 +175,7 @@ export function AdminSettingsPage() {
                 label="رفع صورة"
                 onUploaded={([url]) => {
                   if (url) {
-                    setForm((prev) => ({ ...prev, profileImageUrl: url }));
+                    updateForm({ profileImageUrl: url });
                     showToast('تم رفع الصورة الشخصية بنجاح.');
                   }
                 }}
@@ -187,8 +201,8 @@ export function AdminSettingsPage() {
             <input
               type="text"
               dir="ltr"
-              value={form.resumeUrl}
-              onChange={(e) => setForm({ ...form, resumeUrl: e.target.value })}
+              value={form.resumeUrl ?? ''}
+              onChange={(e) => updateForm({ resumeUrl: e.target.value })}
               placeholder="/uploads/cv/... أو ارفع ملف PDF"
               className="flex-1 px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left focus:outline-none focus:border-amber-400/70"
             />
@@ -197,7 +211,7 @@ export function AdminSettingsPage() {
               label="رفع CV (PDF)"
               onUploaded={([url]) => {
                 if (url) {
-                  setForm((prev) => ({ ...prev, resumeUrl: url }));
+                  updateForm({ resumeUrl: url });
                   showToast('تم رفع ملف السيرة الذاتية بنجاح. اضغط حفظ الإعدادات لتفعيله.');
                 }
               }}
@@ -234,8 +248,9 @@ export function AdminSettingsPage() {
             <label className="block text-xs text-zinc-400 mb-1.5">الموقع / المدينة</label>
             <input
               type="text"
-              value={form.location}
-              onChange={(e) => setForm({ ...form, location: e.target.value })}
+              dir="auto"
+              value={form.location ?? ''}
+              onChange={(e) => updateForm({ location: e.target.value })}
               className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white focus:outline-none focus:border-amber-400/70"
             />
           </div>
@@ -245,18 +260,24 @@ export function AdminSettingsPage() {
               type="number"
               min={0}
               max={80}
-              value={form.yearsExperience}
-              onChange={(e) => setForm({ ...form, yearsExperience: Number(e.target.value) })}
+              value={Number.isFinite(form.yearsExperience) ? form.yearsExperience : 0}
+              onChange={(e) => updateForm({ yearsExperience: Number(e.target.value) })}
               className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white tabular-nums focus:outline-none focus:border-amber-400/70"
             />
           </div>
           <div>
-            <label className="block text-xs text-zinc-400 mb-1.5">حالة التوفر</label>
+            <label htmlFor="settings-availability" className="block text-xs text-zinc-400 mb-1.5">
+              حالة التوفر
+            </label>
             <input
+              id="settings-availability"
               type="text"
-              value={form.availability}
-              onChange={(e) => setForm({ ...form, availability: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white focus:outline-none focus:border-amber-400/70"
+              dir="auto"
+              maxLength={120}
+              value={form.availability ?? ''}
+              onChange={(e) => updateForm({ availability: e.target.value })}
+              placeholder="Accepting Select Commissions"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-amber-400/70"
             />
           </div>
           <div>
@@ -264,8 +285,8 @@ export function AdminSettingsPage() {
             <input
               type="email"
               dir="ltr"
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              value={form.email ?? ''}
+              onChange={(e) => updateForm({ email: e.target.value })}
               className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left focus:outline-none focus:border-amber-400/70"
             />
           </div>
@@ -278,7 +299,10 @@ export function AdminSettingsPage() {
           <input
             type="text"
             value={interestsText}
-            onChange={(e) => setInterestsText(e.target.value)}
+            onChange={(e) => {
+              setHasUnsavedEdits(true);
+              setInterestsText(e.target.value);
+            }}
             className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white focus:outline-none focus:border-amber-400/70"
           />
         </div>

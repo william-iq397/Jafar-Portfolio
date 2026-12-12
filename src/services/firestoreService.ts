@@ -135,7 +135,10 @@ export async function fetchPublicPortfolioBundle(): Promise<PortfolioBundle> {
     }
 
     const settings: GeneralSettings = settingsSnap.exists()
-      ? (settingsSnap.data() as GeneralSettings)
+      ? {
+          ...EMPTY_PORTFOLIO_BUNDLE.settings,
+          ...(settingsSnap.data() as Partial<GeneralSettings>),
+        }
       : { ...DEMO_SETTINGS, isDemo: false };
 
     const planets = mapSnapshot<Planet>(planetsSnap.docs).sort(
@@ -198,7 +201,10 @@ export async function fetchAdminPortfolioBundle(): Promise<PortfolioBundle> {
 
   return {
     settings: settingsSnap.exists()
-      ? (settingsSnap.data() as GeneralSettings)
+      ? {
+          ...EMPTY_PORTFOLIO_BUNDLE.settings,
+          ...(settingsSnap.data() as Partial<GeneralSettings>),
+        }
       : DEMO_SETTINGS,
     planets: mapSnapshot<Planet>(planetsSnap.docs),
     projects: mapSnapshot<Project>(projectsSnap.docs),

@@ -1,5 +1,5 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { DEFAULT_DEMO_BUNDLE } from '../../data/demoData';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { EMPTY_PORTFOLIO_BUNDLE } from '../../data/demoData';
 import { fetchAdminPortfolioBundle } from '../../services/firestoreService';
 import type { PortfolioBundle } from '../../types/portfolio';
 import { usePortfolio } from '../../context/PortfolioContext';
@@ -55,7 +55,10 @@ function formatToastText(raw: string): string {
 
 export function AdminDataProvider({ children }: { children: React.ReactNode }) {
   const { refreshPortfolio } = usePortfolio();
-  const [bundle, setBundle] = useState<PortfolioBundle>(DEFAULT_DEMO_BUNDLE);
+  const refreshPortfolioRef = useRef(refreshPortfolio);
+  refreshPortfolioRef.current = refreshPortfolio;
+
+  const [bundle, setBundle] = useState<PortfolioBundle>(EMPTY_PORTFOLIO_BUNDLE);
   const [loading, setLoading] = useState(true);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [confirmState, setConfirmState] = useState<ConfirmDialogState | null>(null);
@@ -75,14 +78,14 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
     try {
       const data = await fetchAdminPortfolioBundle();
       setBundle(data);
-      await refreshPortfolio();
+      await refreshPortfolioRef.current();
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'تعذر تحميل البيانات من Firestore.';
       showToast(msg, 'error');
     } finally {
       setLoading(false);
     }
-  }, [refreshPortfolio, showToast]);
+  }, [showToast]);
 
   useEffect(() => {
     void refreshAdminData();

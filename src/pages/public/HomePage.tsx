@@ -11,6 +11,7 @@ import { usePageMetadata, usePortfolio } from '../../context/PortfolioContext';
 import { downloadCvAsset, resolveMediaUrl } from '../../services/firestoreMediaService';
 import { warmDriveVideoAssets } from '../../services/googleDriveService';
 import type { Planet, Project } from '../../types/portfolio';
+import { getCoverFrameStyle, parseCoverImageSpec } from '../../utils/coverImageSpec';
 import { sanitizeHref } from '../../utils/validation';
 
 export function HomePage() {
@@ -599,7 +600,8 @@ export function HomePage() {
               {filteredProjects.map((project, idx) => {
                 const isReversed = idx % 2 === 1;
                 const planet = planetById[project.planetId];
-                const liveHref = sanitizeHref(project.liveUrl, false);
+                const { dimensions: coverDims } = parseCoverImageSpec(project.coverImageUrl);
+                const coverFrameStyle = getCoverFrameStyle(coverDims);
 
                 return (
                   <article
@@ -608,20 +610,25 @@ export function HomePage() {
                   >
                     {/* Widescreen Monochrome Editorial Plate */}
                     <div
-                      className={`lg:col-span-7 group relative overflow-hidden bg-black cursor-pointer ${
+                      className={`lg:col-span-7 group relative overflow-hidden bg-black cursor-pointer mx-auto ${
                         isReversed ? 'lg:order-2' : ''
                       }`}
+                      style={coverFrameStyle}
                       onMouseEnter={() => warmDriveVideoAssets(project.videoUrl)}
                       onFocus={() => warmDriveVideoAssets(project.videoUrl)}
                       onClick={() => setSelectedProject(project)}
                     >
-                      <div className="aspect-[16/10] w-full overflow-hidden">
+                      <div className="w-full h-full overflow-hidden">
                         <SafeImage
                           src={project.coverImageUrl}
                           alt={project.title}
                           fallbackLabel={project.title}
                           priority={idx < 2}
-                          className="w-full h-full object-cover grayscale contrast-[1.08] group-hover:scale-[1.025] transition-transform duration-700"
+                          imgStyle={{
+                            objectFit: coverDims.fit,
+                            objectPosition: `${coverDims.posX}% ${coverDims.posY}%`,
+                          }}
+                          className="w-full h-full grayscale contrast-[1.08] group-hover:scale-[1.025] transition-transform duration-700"
                         />
                       </div>
                       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent opacity-65 group-hover:opacity-40 transition-opacity" />
@@ -681,17 +688,6 @@ export function HomePage() {
                         >
                           Read Monograph
                         </button>
-                        {liveHref && (
-                          <a
-                            href={liveHref}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-zinc-400 hover:text-white transition-colors"
-                          >
-                            <span>External Reel</span>
-                            <ArrowUpRight className="w-3.5 h-3.5" />
-                          </a>
-                        )}
                       </div>
                     </div>
                   </article>
@@ -873,17 +869,27 @@ export function HomePage() {
                 title={selectedProject.title}
                 className="w-full"
               />
-            ) : (
-              <div className="aspect-[16/9] w-full overflow-hidden bg-black">
-                <SafeImage
-                  src={selectedProject.coverImageUrl}
-                  alt={selectedProject.title}
-                  fallbackLabel={selectedProject.title}
-                  priority
-                  className="w-full h-full object-cover grayscale contrast-[1.08]"
-                />
-              </div>
-            )}
+            ) : (() => {
+              const { dimensions: modalDims } = parseCoverImageSpec(selectedProject.coverImageUrl);
+              return (
+                <div
+                  style={getCoverFrameStyle(modalDims)}
+                  className="mx-auto overflow-hidden bg-black"
+                >
+                  <SafeImage
+                    src={selectedProject.coverImageUrl}
+                    alt={selectedProject.title}
+                    fallbackLabel={selectedProject.title}
+                    priority
+                    imgStyle={{
+                      objectFit: modalDims.fit,
+                      objectPosition: `${modalDims.posX}% ${modalDims.posY}%`,
+                    }}
+                    className="w-full h-full grayscale contrast-[1.08]"
+                  />
+                </div>
+              );
+            })()}
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-8 border-t border-white/15 pt-8">
               <div className="md:col-span-8 text-base sm:text-lg text-zinc-300 leading-relaxed whitespace-pre-line font-light">
@@ -900,34 +906,8 @@ export function HomePage() {
                     </p>
                   </div>
                 )}
-                {sanitizeHref(selectedProject.liveUrl, false) && (
-                  <a
-                    href={sanitizeHref(selectedProject.liveUrl, false)!}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.18em] text-white hover:text-zinc-300 border-b border-white/50 pb-0.5"
-                  >
-                    <span>Open External Reel</span>
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                  </a>
-                )}
               </div>
             </div>
-
-            {selectedProject.galleryUrls.length > 1 && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4">
-                {selectedProject.galleryUrls.slice(1).map((imgUrl, idx) => (
-                  <div key={idx} className="aspect-[16/10] w-full overflow-hidden bg-black">
-                    <SafeImage
-                      src={imgUrl}
-                      alt={`${selectedProject.title} plate ${idx + 2}`}
-                      fallbackLabel={selectedProject.title}
-                      className="w-full h-full object-cover grayscale contrast-[1.08]"
-                    />
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
         </div>
       )}

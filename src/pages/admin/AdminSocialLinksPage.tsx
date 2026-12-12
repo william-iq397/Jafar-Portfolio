@@ -7,8 +7,8 @@ import { isSafeMediaOrWebUrl } from '../../utils/validation';
 import { useAdminData } from './AdminDataContext';
 
 const EMPTY_LINK: Omit<SocialLink, 'id'> = {
-  platform: 'GitHub',
-  label: 'GitHub',
+  platform: 'Instagram',
+  label: 'Instagram',
   url: '',
   order: 1,
 };
@@ -76,7 +76,7 @@ export function AdminSocialLinksPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-white">روابط التواصل</h1>
-          <p className="text-sm text-zinc-400 mt-1">إدارة حسابات GitHub وLinkedIn وVimeo والبريد الإلكتروني.</p>
+          <p className="text-sm text-zinc-400 mt-1">إدارة حسابات LinkedIn وInstagram وVimeo والبريد الإلكتروني.</p>
         </div>
         <button
           type="button"
@@ -133,7 +133,7 @@ export function AdminSocialLinksPage() {
             <form onSubmit={handleSave} className="space-y-4">
               <div>
                 <label className="block text-xs text-zinc-400 mb-1.5">المنصة *</label>
-                <input type="text" required value={form.platform} onChange={(e) => setForm({ ...form, platform: e.target.value })} placeholder="GitHub, LinkedIn, Email" className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white" />
+                <input type="text" required value={form.platform} onChange={(e) => setForm({ ...form, platform: e.target.value })} placeholder="Instagram, Vimeo, LinkedIn, Email" className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white" />
               </div>
               <div>
                 <label className="block text-xs text-zinc-400 mb-1.5">النص الظاهر في الموقع *</label>
@@ -141,7 +141,7 @@ export function AdminSocialLinksPage() {
               </div>
               <div>
                 <label className="block text-xs text-zinc-400 mb-1.5">الرابط (URL) *</label>
-                <input type="text" dir="ltr" required value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://github.com/username أو mailto:..." className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left" />
+                <input type="text" dir="ltr" required value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://instagram.com/username أو mailto:..." className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left" />
               </div>
               <div>
                 <label className="block text-xs text-zinc-400 mb-1.5">الترتيب</label>

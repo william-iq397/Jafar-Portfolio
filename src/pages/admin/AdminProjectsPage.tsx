@@ -1,11 +1,18 @@
 import React, { useMemo, useState } from 'react';
 import { HardDrive, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { CoverImageResizer } from '../../components/admin/CoverImageResizer';
 import { FileUploadButton } from '../../components/admin/FileUploadButton';
 import { GoogleDriveVideoPicker } from '../../components/admin/GoogleDriveVideoPicker';
 import { SafeImage, VideoEmbed } from '../../components/common/SafeMedia';
 import { usePageMetadata } from '../../context/PortfolioContext';
 import { deletePortfolioDocument, saveProject } from '../../services/firestoreService';
 import type { Project } from '../../types/portfolio';
+import {
+  DEFAULT_COVER_DIMENSIONS,
+  parseCoverImageSpec,
+  serializeCoverImageSpec,
+  type CoverImageDimensions,
+} from '../../utils/coverImageSpec';
 import { isSafeMediaOrWebUrl } from '../../utils/validation';
 import { useAdminData } from './AdminDataContext';
 
@@ -32,8 +39,8 @@ export function AdminProjectsPage() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<Omit<Project, 'id'>>(EMPTY_PROJECT);
+  const [coverDims, setCoverDims] = useState<CoverImageDimensions>({ ...DEFAULT_COVER_DIMENSIONS });
   const [techText, setTechText] = useState('');
-  const [galleryText, setGalleryText] = useState('');
   const [saving, setSaving] = useState(false);
   const [drivePickerOpen, setDrivePickerOpen] = useState(false);
 
@@ -65,17 +72,18 @@ export function AdminProjectsPage() {
       planetId: bundle.planets[0]?.id || 'planet-systems',
       order: bundle.projects.length + 1,
     });
+    setCoverDims({ ...DEFAULT_COVER_DIMENSIONS });
     setTechText('');
-    setGalleryText('');
     setDrawerOpen(true);
   };
 
   const openEdit = (project: Project) => {
     setEditingId(project.id);
     const { id: _id, ...rest } = project;
-    setForm(rest);
+    const parsedCover = parseCoverImageSpec(project.coverImageUrl);
+    setForm({ ...rest, coverImageUrl: parsedCover.baseUrl, githubUrl: '', liveUrl: '' });
+    setCoverDims(parsedCover.dimensions);
     setTechText(project.technologies.join(', '));
-    setGalleryText(project.galleryUrls.join('\n'));
     setDrawerOpen(true);
   };
 
@@ -86,12 +94,8 @@ export function AdminProjectsPage() {
       return;
     }
 
-    const galleryUrls = galleryText
-      .split('\n')
-      .map((u) => u.trim())
-      .filter(Boolean);
-
-    const urlsToCheck = [form.coverImageUrl, form.videoUrl, form.liveUrl, form.githubUrl, ...galleryUrls];
+    const serializedCoverUrl = serializeCoverImageSpec(form.coverImageUrl, coverDims);
+    const urlsToCheck = [serializedCoverUrl, form.videoUrl];
     if (urlsToCheck.some((u) => !isSafeMediaOrWebUrl(u))) {
       showToast('أحد الروابط المدخلة غير صالح أو غير آمن.', 'error');
       return;
@@ -104,7 +108,17 @@ export function AdminProjectsPage() {
 
     setSaving(true);
     try {
-      await saveProject({ ...form, technologies, galleryUrls }, editingId || undefined);
+      await saveProject(
+        {
+          ...form,
+          coverImageUrl: serializedCoverUrl,
+          galleryUrls: [],
+          githubUrl: '',
+          liveUrl: '',
+          technologies,
+        },
+        editingId || undefined
+      );
       await refreshAdminData();
       setDrawerOpen(false);
       showToast(editingId ? 'تم تحديث المشروع.' : 'تم إنشاء المشروع بنجاح.');
@@ -134,7 +148,7 @@ export function AdminProjectsPage() {
         <div>
           <h1 className="text-2xl font-semibold text-white">المشاريع</h1>
           <p className="text-sm text-zinc-400 mt-1">
-            إنشاء وتعديل المشاريع مع صور الغلاف، معرض الصور، والفيديو التعريفي.
+            إنشاء وتعديل المشاريع مع التحكم بأبعاد صورة الغلاف والفيديو التعريفي.
           </p>
         </div>
 
@@ -294,7 +308,7 @@ export function AdminProjectsPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-[1fr_160px] gap-4 items-end">
+              <div className="space-y-3">
                 <div>
                   <label className="block text-xs text-zinc-400 mb-1.5">صورة الغلاف</label>
                   <div className="flex flex-col sm:flex-row gap-2">
@@ -319,37 +333,10 @@ export function AdminProjectsPage() {
                     />
                   </div>
                 </div>
-                <div className="h-24 rounded-xl overflow-hidden border border-zinc-800">
-                  <SafeImage src={form.coverImageUrl} alt="معاينة الغلاف" className="w-full h-full object-cover" />
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <label className="block text-xs text-zinc-400">
-                    روابط صور المعرض (رابط في كل سطر)
-                  </label>
-                  <FileUploadButton
-                    kind="image"
-                    multiple
-                    label="رفع صور المعرض"
-                    onUploaded={(urls) => {
-                      if (urls.length > 0) {
-                        setGalleryText((prev) =>
-                          [...prev.split('\n').map((s) => s.trim()).filter(Boolean), ...urls].join('\n')
-                        );
-                        showToast(`تم رفع ${urls.length} صورة للمعرض بنجاح.`);
-                      }
-                    }}
-                    onError={(msg) => showToast(msg, 'error')}
-                  />
-                </div>
-                <textarea
-                  rows={2}
-                  dir="ltr"
-                  value={galleryText}
-                  onChange={(e) => setGalleryText(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left"
+                <CoverImageResizer
+                  imageUrl={form.coverImageUrl}
+                  dimensions={coverDims}
+                  onChange={setCoverDims}
                 />
               </div>
 
@@ -385,7 +372,7 @@ export function AdminProjectsPage() {
                 )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_120px] gap-4">
                 <div>
                   <label className="block text-xs text-zinc-400 mb-1.5">التصنيف</label>
                   <input
@@ -395,29 +382,6 @@ export function AdminProjectsPage() {
                     className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs text-zinc-400 mb-1.5">رابط العرض المباشر</label>
-                  <input
-                    type="text"
-                    dir="ltr"
-                    value={form.liveUrl}
-                    onChange={(e) => setForm({ ...form, liveUrl: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-zinc-400 mb-1.5">رابط GitHub</label>
-                  <input
-                    type="text"
-                    dir="ltr"
-                    value={form.githubUrl}
-                    onChange={(e) => setForm({ ...form, githubUrl: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-[1fr_120px] gap-4">
                 <div>
                   <label className="block text-xs text-zinc-400 mb-1.5">
                     الأدوات والتقنيات (مفصولة بفاصلة إنجليزية ,)
