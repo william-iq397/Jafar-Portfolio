@@ -38,6 +38,7 @@ const VALID_ASPECTS = new Set<CoverAspectPreset>([
 ]);
 
 const DIM_HASH_REGEX = /#ehdim=([^#]*)$/;
+const ANY_META_HASH_REGEX = /#(?:ehdim|ehgrid)=[^#]*$/i;
 
 function clampInt(val: number, min: number, max: number, fallback: number): number {
   if (!Number.isFinite(val)) return fallback;
@@ -45,9 +46,12 @@ function clampInt(val: number, min: number, max: number, fallback: number): numb
 }
 
 export function stripCoverImageDimensions(rawUrl?: string): string {
-  const trimmed = (rawUrl || '').trim();
-  if (!trimmed) return '';
-  return trimmed.replace(DIM_HASH_REGEX, '');
+  let result = (rawUrl || '').trim();
+  if (!result) return '';
+  while (ANY_META_HASH_REGEX.test(result)) {
+    result = result.replace(ANY_META_HASH_REGEX, '');
+  }
+  return result;
 }
 
 export function parseCoverImageSpec(rawUrl?: string): {

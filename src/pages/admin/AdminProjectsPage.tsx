@@ -1,8 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { HardDrive, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { HardDrive, Pencil, Plus, Search, Sparkles, Trash2, X } from 'lucide-react';
 import { CoverImageResizer } from '../../components/admin/CoverImageResizer';
 import { FileUploadButton } from '../../components/admin/FileUploadButton';
+import { GoogleDriveImagePicker } from '../../components/admin/GoogleDriveImagePicker';
 import { GoogleDriveVideoPicker } from '../../components/admin/GoogleDriveVideoPicker';
+import {
+  EXAMPLE_GALLERY_IMAGES,
+  ProjectGalleryManager,
+} from '../../components/admin/ProjectGalleryManager';
 import { SafeImage, VideoEmbed } from '../../components/common/SafeMedia';
 import { usePageMetadata } from '../../context/PortfolioContext';
 import { deletePortfolioDocument, saveProject } from '../../services/firestoreService';
@@ -13,6 +18,11 @@ import {
   serializeCoverImageSpec,
   type CoverImageDimensions,
 } from '../../utils/coverImageSpec';
+import {
+  parseProjectGallery,
+  serializeProjectGallery,
+  type GalleryGridColumns,
+} from '../../utils/gallerySpec';
 import { isSafeMediaOrWebUrl } from '../../utils/validation';
 import { useAdminData } from './AdminDataContext';
 
@@ -40,9 +50,13 @@ export function AdminProjectsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<Omit<Project, 'id'>>(EMPTY_PROJECT);
   const [coverDims, setCoverDims] = useState<CoverImageDimensions>({ ...DEFAULT_COVER_DIMENSIONS });
+  const [galleryImages, setGalleryImages] = useState<string[]>([]);
+  const [galleryColumns, setGalleryColumns] = useState<GalleryGridColumns>(2);
   const [techText, setTechText] = useState('');
   const [saving, setSaving] = useState(false);
+  const [creatingExample, setCreatingExample] = useState(false);
   const [drivePickerOpen, setDrivePickerOpen] = useState(false);
+  const [driveCoverPickerOpen, setDriveCoverPickerOpen] = useState(false);
 
   usePageMetadata('إدارة المشاريع — لوحة التحكم');
 
@@ -73,6 +87,8 @@ export function AdminProjectsPage() {
       order: bundle.projects.length + 1,
     });
     setCoverDims({ ...DEFAULT_COVER_DIMENSIONS });
+    setGalleryImages([]);
+    setGalleryColumns(2);
     setTechText('');
     setDrawerOpen(true);
   };
@@ -81,10 +97,44 @@ export function AdminProjectsPage() {
     setEditingId(project.id);
     const { id: _id, ...rest } = project;
     const parsedCover = parseCoverImageSpec(project.coverImageUrl);
+    const parsedGallery = parseProjectGallery(project.galleryUrls);
     setForm({ ...rest, coverImageUrl: parsedCover.baseUrl, githubUrl: '', liveUrl: '' });
     setCoverDims(parsedCover.dimensions);
+    setGalleryImages(parsedGallery.urls);
+    setGalleryColumns(parsedGallery.columns);
     setTechText(project.technologies.join(', '));
     setDrawerOpen(true);
+  };
+
+  const handleCreateExampleProject = async () => {
+    setCreatingExample(true);
+    try {
+      const targetPlanetId = bundle.planets[0]?.id || 'planet-film';
+      await saveProject({
+        title: 'Nocturne in Obsidian — Photo & Film Monograph',
+        shortDescription:
+          'Editorial visual series showcasing multi-image plates arranged in a responsive two-column desktop and single-column mobile grid.',
+        detailedDescription:
+          'Example Project: Demonstrates presenting multiple curated images in a controlled custom order alongside a two-column desktop grid (automatically collapsing to one column on mobile). You can edit this project to reorder plates, switch between 1 and 2 columns, or replace images from Google Drive or local uploads.',
+        coverImageUrl: EXAMPLE_GALLERY_IMAGES[0],
+        galleryUrls: serializeProjectGallery(EXAMPLE_GALLERY_IMAGES, 2),
+        videoUrl: '',
+        technologies: ['35mm Plates', 'Art Direction', 'Editorial Grid', 'Color Grading'],
+        category: 'Visual Series',
+        liveUrl: '',
+        githubUrl: '',
+        planetId: targetPlanetId,
+        featured: true,
+        published: true,
+        order: bundle.projects.length + 1,
+      });
+      await refreshAdminData();
+      showToast('تمت إضافة مشروع مثال بمعرض من 4 صور (عمودان على الكمبيوتر وعمود على الجوال).');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'تعذر إنشاء مشروع المثال.', 'error');
+    } finally {
+      setCreatingExample(false);
+    }
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -95,7 +145,8 @@ export function AdminProjectsPage() {
     }
 
     const serializedCoverUrl = serializeCoverImageSpec(form.coverImageUrl, coverDims);
-    const urlsToCheck = [serializedCoverUrl, form.videoUrl];
+    const serializedGallery = serializeProjectGallery(galleryImages, galleryColumns);
+    const urlsToCheck = [serializedCoverUrl, form.videoUrl, ...serializedGallery];
     if (urlsToCheck.some((u) => !isSafeMediaOrWebUrl(u))) {
       showToast('أحد الروابط المدخلة غير صالح أو غير آمن.', 'error');
       return;
@@ -112,7 +163,7 @@ export function AdminProjectsPage() {
         {
           ...form,
           coverImageUrl: serializedCoverUrl,
-          galleryUrls: [],
+          galleryUrls: serializedGallery,
           githubUrl: '',
           liveUrl: '',
           technologies,
@@ -148,19 +199,31 @@ export function AdminProjectsPage() {
         <div>
           <h1 className="text-2xl font-semibold text-white">المشاريع</h1>
           <p className="text-sm text-zinc-400 mt-1">
-            إنشاء وتعديل المشاريع مع التحكم بأبعاد صورة الغلاف والفيديو التعريفي.
+            إنشاء وتعديل المشاريع مع صور الغلاف، معارض الصور (من Drive أو محلياً) بتوزيع عمود أو عمودين، والفيديوهات.
           </p>
         </div>
 
-        <button
-          type="button"
-          data-tour-id="tour-projects-add"
-          onClick={openCreate}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-100 text-zinc-950 text-xs font-medium hover:bg-white whitespace-nowrap shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>إضافة مشروع</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            disabled={creatingExample}
+            onClick={() => void handleCreateExampleProject()}
+            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-amber-400/35 bg-amber-400/10 text-amber-200 hover:bg-amber-400/20 text-xs font-medium whitespace-nowrap disabled:opacity-50"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>{creatingExample ? 'جارٍ الإضافة...' : 'إضافة مشروع مثال بالصور'}</span>
+          </button>
+
+          <button
+            type="button"
+            data-tour-id="tour-projects-add"
+            onClick={openCreate}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-100 text-zinc-950 text-xs font-medium hover:bg-white whitespace-nowrap shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            <span>إضافة مشروع</span>
+          </button>
+        </div>
       </div>
 
       <div className="relative max-w-sm">
@@ -194,7 +257,9 @@ export function AdminProjectsPage() {
                   </td>
                 </tr>
               ) : (
-                filtered.map((proj) => (
+                filtered.map((proj) => {
+                  const galleryInfo = parseProjectGallery(proj.galleryUrls);
+                  return (
                   <tr key={proj.id} className="hover:bg-white/[0.02]">
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-3">
@@ -205,6 +270,12 @@ export function AdminProjectsPage() {
                           <p className="font-medium text-white truncate max-w-xs">{proj.title}</p>
                           <p className="text-xs text-zinc-500 truncate max-w-xs">
                             {proj.technologies.slice(0, 3).join(' · ')}
+                            {galleryInfo.urls.length > 0 && (
+                              <span className="text-amber-300/90">
+                                {proj.technologies.length > 0 ? ' · ' : ''}
+                                {galleryInfo.urls.length} صور ({galleryInfo.columns === 2 ? 'عمودان' : 'عمود'})
+                              </span>
+                            )}
                           </p>
                         </div>
                       </div>
@@ -240,7 +311,8 @@ export function AdminProjectsPage() {
                       </div>
                     </td>
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -331,6 +403,14 @@ export function AdminProjectsPage() {
                       }}
                       onError={(msg) => showToast(msg, 'error')}
                     />
+                    <button
+                      type="button"
+                      onClick={() => setDriveCoverPickerOpen(true)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-zinc-700 bg-[#121521] hover:bg-[#191d2d] text-xs font-medium text-zinc-100 whitespace-nowrap shrink-0 transition-colors"
+                    >
+                      <HardDrive className="w-3.5 h-3.5" />
+                      <span>من Drive</span>
+                    </button>
                   </div>
                 </div>
                 <CoverImageResizer
@@ -339,6 +419,14 @@ export function AdminProjectsPage() {
                   onChange={setCoverDims}
                 />
               </div>
+
+              <ProjectGalleryManager
+                images={galleryImages}
+                columns={galleryColumns}
+                onChangeImages={setGalleryImages}
+                onChangeColumns={setGalleryColumns}
+                onNotify={showToast}
+              />
 
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
@@ -457,6 +545,17 @@ export function AdminProjectsPage() {
             coverImageUrl: prev.coverImageUrl || videoUrl,
           }));
           showToast(`تم ربط الفيديو «${name}» من Google Drive بنجاح.`);
+        }}
+      />
+
+      <GoogleDriveImagePicker
+        open={driveCoverPickerOpen}
+        onClose={() => setDriveCoverPickerOpen(false)}
+        onSelectImages={([firstUrl]) => {
+          if (firstUrl) {
+            setForm((prev) => ({ ...prev, coverImageUrl: firstUrl }));
+            showToast('تم اختيار صورة الغلاف من Google Drive بنجاح.');
+          }
         }}
       />
     </div>

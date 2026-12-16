@@ -14,6 +14,7 @@ import { extractGoogleDriveFileId } from '../utils/validation';
 export const DRIVE_SCOPES = ['https://www.googleapis.com/auth/drive'] as const;
 
 const PORTFOLIO_VIDEOS_FOLDER_NAME = 'Event Horizon Portfolio Videos';
+const PORTFOLIO_IMAGES_FOLDER_NAME = 'Event Horizon Portfolio Images';
 const RESUMABLE_CHUNK_BYTES = 2 * 1024 * 1024; // 2 MB (multiple of 256 KB, ideal for low bandwidth)
 const MAX_CHUNK_RETRIES = 3;
 
@@ -37,6 +38,19 @@ export interface DriveVideoItem {
   webViewLink: string;
   modifiedTime?: string;
   durationMillis?: number;
+  width?: number;
+  height?: number;
+  isPublic: boolean;
+}
+
+export interface DriveImageItem {
+  id: string;
+  name: string;
+  mimeType: string;
+  size: number;
+  thumbnailLink?: string;
+  webViewLink: string;
+  modifiedTime?: string;
   width?: number;
   height?: number;
   isPublic: boolean;
@@ -220,6 +234,10 @@ export function buildDriveThumbnailUrl(fileId: string, size = 1280): string {
   return `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w${size}`;
 }
 
+export function buildDriveImageFallbackUrl(fileId: string, size = 1600): string {
+  return `https://lh3.googleusercontent.com/d/${encodeURIComponent(fileId)}=w${size}`;
+}
+
 export function normalizeGoogleDriveVideoInput(rawInput: string): {
   fileId: string;
   url: string;
@@ -239,6 +257,29 @@ export function normalizeGoogleDriveVideoInput(rawInput: string): {
     url: buildCanonicalDriveUrl(fileId),
     thumbnailUrl: buildDriveThumbnailUrl(fileId, 1280),
   };
+}
+
+export function parseMultipleDriveLinks(rawText: string): Array<{
+  fileId: string;
+  url: string;
+  thumbnailUrl: string;
+}> {
+  const tokens = rawText
+    .split(/[\n,\s]+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+
+  const seen = new Set<string>();
+  const results: Array<{ fileId: string; url: string; thumbnailUrl: string }> = [];
+
+  for (const token of tokens) {
+    const parsed = normalizeGoogleDriveVideoInput(token);
+    if (parsed && !seen.has(parsed.fileId)) {
+      seen.add(parsed.fileId);
+      results.push(parsed);
+    }
+  }
+  return results;
 }
 
 async function driveJsonFetch<T>(url: string, token: string, init?: RequestInit): Promise<T> {
@@ -299,9 +340,12 @@ async function driveJsonFetch<T>(url: string, token: string, init?: RequestInit)
   return (await res.json()) as T;
 }
 
-export async function ensurePortfolioVideosFolder(token: string): Promise<string> {
+async function ensurePortfolioFolderByName(
+  token: string,
+  folderName: string
+): Promise<string> {
   const query = encodeURIComponent(
-    `name = '${PORTFOLIO_VIDEOS_FOLDER_NAME}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`
+    `name = '${folderName}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`
   );
   const existing = await driveJsonFetch<{ files?: Array<{ id: string }> }>(
     `https://www.googleapis.com/drive/v3/files?q=${query}&fields=files(id,name)&pageSize=1`,
@@ -319,13 +363,21 @@ export async function ensurePortfolioVideosFolder(token: string): Promise<string
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        name: PORTFOLIO_VIDEOS_FOLDER_NAME,
+        name: folderName,
         mimeType: 'application/vnd.google-apps.folder',
       }),
     }
   );
 
   return created.id;
+}
+
+export function ensurePortfolioVideosFolder(token: string): Promise<string> {
+  return ensurePortfolioFolderByName(token, PORTFOLIO_VIDEOS_FOLDER_NAME);
+}
+
+export function ensurePortfolioImagesFolder(token: string): Promise<string> {
+  return ensurePortfolioFolderByName(token, PORTFOLIO_IMAGES_FOLDER_NAME);
 }
 
 interface RawDriveFile {
@@ -338,6 +390,10 @@ interface RawDriveFile {
   modifiedTime?: string;
   videoMediaMetadata?: {
     durationMillis?: string;
+    width?: number;
+    height?: number;
+  };
+  imageMediaMetadata?: {
     width?: number;
     height?: number;
   };
@@ -394,6 +450,54 @@ export async function listDriveVideos(
         : undefined,
       width: file.videoMediaMetadata?.width,
       height: file.videoMediaMetadata?.height,
+      isPublic,
+    };
+  });
+}
+
+export async function listDriveImages(
+  token: string,
+  options: { search?: string; folderOnly?: boolean } = {}
+): Promise<DriveImageItem[]> {
+  const clauses: string[] = ["mimeType contains 'image/'", 'trashed = false'];
+
+  if (options.folderOnly) {
+    const folderId = await ensurePortfolioImagesFolder(token);
+    clauses.push(`'${folderId}' in parents`);
+  }
+
+  const trimmedSearch = (options.search || '').trim().replace(/'/g, "\\'");
+  if (trimmedSearch) {
+    clauses.push(`name contains '${trimmedSearch}'`);
+  }
+
+  const q = encodeURIComponent(clauses.join(' and '));
+  const fields = encodeURIComponent(
+    'files(id,name,mimeType,size,thumbnailLink,webViewLink,modifiedTime,imageMediaMetadata,permissions(id,type,role))'
+  );
+
+  const data = await driveJsonFetch<{ files?: RawDriveFile[] }>(
+    `https://www.googleapis.com/drive/v3/files?q=${q}&fields=${fields}&orderBy=modifiedTime%20desc&pageSize=60`,
+    token
+  );
+
+  return (data.files || []).map((file) => {
+    const isPublic = Boolean(
+      file.permissions?.some(
+        (perm) => perm.type === 'anyone' && (perm.role === 'reader' || perm.role === 'commenter')
+      )
+    );
+
+    return {
+      id: file.id,
+      name: file.name || 'Untitled image',
+      mimeType: file.mimeType || 'image/jpeg',
+      size: Number(file.size || 0),
+      thumbnailLink: file.thumbnailLink || buildDriveThumbnailUrl(file.id, 640),
+      webViewLink: file.webViewLink || buildCanonicalDriveUrl(file.id),
+      modifiedTime: file.modifiedTime,
+      width: file.imageMediaMetadata?.width,
+      height: file.imageMediaMetadata?.height,
       isPublic,
     };
   });
@@ -607,6 +711,134 @@ export async function uploadVideoToDrive(
   };
 }
 
+export async function uploadImageToDrive(
+  token: string,
+  file: File,
+  options: {
+    onProgress?: (progress: DriveUploadProgress) => void;
+    signal?: AbortSignal;
+  } = {}
+): Promise<{
+  fileId: string;
+  url: string;
+  thumbnailUrl: string;
+  name: string;
+  size: number;
+}> {
+  const isImageMime = file.type.startsWith('image/');
+  const hasImageExt = /\.(jpg|jpeg|png|webp|gif|avif|svg)$/i.test(file.name);
+  if (!isImageMime && !hasImageExt) {
+    throw new Error('يرجى اختيار ملف صورة صالح (JPG أو PNG أو WebP أو GIF).');
+  }
+  if (file.size <= 0) {
+    throw new Error('ملف الصورة المحدد فارغ.');
+  }
+
+  options.onProgress?.({
+    percent: 5,
+    uploadedBytes: 0,
+    totalBytes: file.size,
+    phase: 'preparing',
+  });
+
+  const folderId = await ensurePortfolioImagesFolder(token);
+  const contentType = file.type || 'image/jpeg';
+
+  const initRes = await fetch(
+    'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,size,thumbnailLink,webViewLink',
+    {
+      method: 'POST',
+      signal: options.signal,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json; charset=UTF-8',
+        'X-Upload-Content-Type': contentType,
+        'X-Upload-Content-Length': String(file.size),
+      },
+      body: JSON.stringify({
+        name: file.name || `portfolio-image-${Date.now()}.jpg`,
+        mimeType: contentType,
+        parents: [folderId],
+      }),
+    }
+  );
+
+  if (initRes.status === 401) {
+    clearDriveAccessToken();
+    throw new Error('انتهت صلاحية جلسة Google Drive. يرجى إعادة الربط بحساب Google.');
+  }
+
+  if (!initRes.ok) {
+    throw new Error(`تعذر بدء رفع الصورة إلى Google Drive (${initRes.status}).`);
+  }
+
+  const sessionUrl = initRes.headers.get('Location');
+  if (!sessionUrl) {
+    throw new Error('لم يرسل Google Drive رابط جلسة الرفع.');
+  }
+
+  let uploadedBytes = 0;
+  let finalMeta: RawDriveFile | null = null;
+
+  while (uploadedBytes < file.size) {
+    const endExclusive = Math.min(uploadedBytes + RESUMABLE_CHUNK_BYTES, file.size);
+    const chunk = file.slice(uploadedBytes, endExclusive);
+
+    const chunkRes = await uploadChunkWithRetry(
+      sessionUrl,
+      chunk,
+      uploadedBytes,
+      endExclusive - 1,
+      file.size,
+      options.signal
+    );
+
+    if (chunkRes.status === 308) {
+      const rangeHeader = chunkRes.headers.get('Range');
+      const match = rangeHeader?.match(/bytes=0-(\d+)/);
+      uploadedBytes = match?.[1] ? Number(match[1]) + 1 : endExclusive;
+      options.onProgress?.({
+        percent: Math.min(92, Math.round((uploadedBytes / file.size) * 88) + 5),
+        uploadedBytes,
+        totalBytes: file.size,
+        phase: 'uploading',
+      });
+      continue;
+    }
+
+    finalMeta = (await chunkRes.json()) as RawDriveFile;
+    uploadedBytes = file.size;
+  }
+
+  if (!finalMeta?.id) {
+    throw new Error('اكتمل الرفع لكن لم يتم استلام معرف الصورة من Google Drive.');
+  }
+
+  options.onProgress?.({
+    percent: 96,
+    uploadedBytes: file.size,
+    totalBytes: file.size,
+    phase: 'sharing',
+  });
+
+  await makeDriveFilePublic(token, finalMeta.id);
+
+  options.onProgress?.({
+    percent: 100,
+    uploadedBytes: file.size,
+    totalBytes: file.size,
+    phase: 'sharing',
+  });
+
+  return {
+    fileId: finalMeta.id,
+    url: buildCanonicalDriveUrl(finalMeta.id),
+    thumbnailUrl: finalMeta.thumbnailLink || buildDriveThumbnailUrl(finalMeta.id, 1280),
+    name: finalMeta.name || file.name,
+    size: Number(finalMeta.size || file.size),
+  };
+}
+
 // Low-latency hover/viewport warmup for public portfolio cards
 const warmedDriveIds = new Set<string>();
 
@@ -639,14 +871,30 @@ export function warmDriveVideoAssets(rawUrl?: string): void {
   const fileId = extractGoogleDriveFileId(rawUrl);
   if (!fileId || warmedDriveIds.has(fileId)) return;
 
-  const { saveData } = getNetworkBandwidthProfile();
+  const { saveData, isSlowConnection } = getNetworkBandwidthProfile();
   if (saveData) return;
 
   warmedDriveIds.add(fileId);
 
-  // Preload lightweight thumbnail poster into browser memory cache
   const img = new Image();
   img.decoding = 'async';
   img.referrerPolicy = 'no-referrer';
-  img.src = buildDriveThumbnailUrl(fileId, 1280);
+  img.src = buildDriveThumbnailUrl(fileId, isSlowConnection ? 960 : 1280);
+}
+
+export function warmDriveImageAssets(urls: string[]): void {
+  if (!Array.isArray(urls) || urls.length === 0) return;
+  const { saveData, isSlowConnection } = getNetworkBandwidthProfile();
+  if (saveData) return;
+
+  const width = isSlowConnection ? 1080 : 1600;
+  for (const rawUrl of urls) {
+    const fileId = extractGoogleDriveFileId(rawUrl);
+    if (!fileId || warmedDriveIds.has(fileId)) continue;
+    warmedDriveIds.add(fileId);
+    const img = new Image();
+    img.decoding = 'async';
+    img.referrerPolicy = 'no-referrer';
+    img.src = buildDriveThumbnailUrl(fileId, width);
+  }
 }

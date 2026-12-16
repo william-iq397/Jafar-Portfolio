@@ -1,8 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { ExternalLink, ImageOff, RotateCw } from 'lucide-react';
 import { resolveMediaUrl } from '../../services/firestoreMediaService';
-import { buildDriveThumbnailUrl, warmDriveVideoAssets } from '../../services/googleDriveService';
-import { stripCoverImageDimensions } from '../../utils/coverImageSpec';
+import {
+  buildDriveImageFallbackUrl,
+  buildDriveThumbnailUrl,
+  getNetworkBandwidthProfile,
+  warmDriveVideoAssets,
+} from '../../services/googleDriveService';
+import { stripMediaMetadataHash } from '../../utils/gallerySpec';
 import { extractGoogleDriveFileId, parseVideoUrl, sanitizeHref } from '../../utils/validation';
 
 interface SafeImageProps {
@@ -23,10 +28,13 @@ export function SafeImage({
   imgStyle,
 }: SafeImageProps) {
   const [failed, setFailed] = useState(false);
-  const cleanSrc = stripCoverImageDimensions(src);
+  const [triedDriveFallback, setTriedDriveFallback] = useState(false);
+  const cleanSrc = stripMediaMetadataHash(src);
   const safeSrc = cleanSrc ? sanitizeHref(cleanSrc, false) : null;
   const driveId = safeSrc ? extractGoogleDriveFileId(safeSrc) : null;
-  const normalizedSrc = driveId ? buildDriveThumbnailUrl(driveId, 1280) : safeSrc;
+  const { isSlowConnection } = getNetworkBandwidthProfile();
+  const targetWidth = isSlowConnection ? 1080 : 1600;
+  const normalizedSrc = driveId ? buildDriveThumbnailUrl(driveId, targetWidth) : safeSrc;
   const isMediaRef = Boolean(normalizedSrc && normalizedSrc.startsWith('/media/'));
   const [resolvedSrc, setResolvedSrc] = useState<string | null>(
     isMediaRef ? null : normalizedSrc
@@ -34,6 +42,7 @@ export function SafeImage({
 
   useEffect(() => {
     setFailed(false);
+    setTriedDriveFallback(false);
     if (!normalizedSrc) {
       setResolvedSrc(null);
       return undefined;
@@ -92,7 +101,14 @@ export function SafeImage({
       fetchPriority={priority ? 'high' : 'auto'}
       decoding="async"
       referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
+      onError={() => {
+        if (driveId && !triedDriveFallback) {
+          setTriedDriveFallback(true);
+          setResolvedSrc(buildDriveImageFallbackUrl(driveId, targetWidth));
+          return;
+        }
+        setFailed(true);
+      }}
       style={imgStyle}
       className={className}
     />

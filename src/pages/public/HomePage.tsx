@@ -1,5 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUpRight, Check, Copy, Download, Expand, Play, Send, X } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUpRight,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Download,
+  Expand,
+  Play,
+  Send,
+  X,
+} from 'lucide-react';
 import {
   CosmicUniverseCanvas,
   type CosmicSceneController,
@@ -9,9 +21,13 @@ import { CosmicFooter } from '../../components/layout/CosmicFooter';
 import { SafeImage, VideoEmbed } from '../../components/common/SafeMedia';
 import { usePageMetadata, usePortfolio } from '../../context/PortfolioContext';
 import { downloadCvAsset, resolveMediaUrl } from '../../services/firestoreMediaService';
-import { warmDriveVideoAssets } from '../../services/googleDriveService';
+import {
+  warmDriveImageAssets,
+  warmDriveVideoAssets,
+} from '../../services/googleDriveService';
 import type { Planet, Project } from '../../types/portfolio';
 import { getCoverFrameStyle, parseCoverImageSpec } from '../../utils/coverImageSpec';
+import { parseProjectGallery } from '../../utils/gallerySpec';
 import { sanitizeHref } from '../../utils/validation';
 
 export function HomePage() {
@@ -19,6 +35,7 @@ export function HomePage() {
   const sceneControllerRef = useRef<CosmicSceneController | null>(null);
   const [activePlanetId, setActivePlanetId] = useState<string | null>(null);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const [lightboxPlate, setLightboxPlate] = useState<{ urls: string[]; index: number; title: string } | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
 
   // Contact brief state (bottom section)
@@ -46,8 +63,37 @@ export function HomePage() {
   useEffect(() => {
     filteredProjects.forEach((p) => {
       if (p.videoUrl) warmDriveVideoAssets(p.videoUrl);
+      const gallery = parseProjectGallery(p.galleryUrls);
+      if (gallery.urls.length > 0) warmDriveImageAssets(gallery.urls);
     });
   }, [filteredProjects]);
+
+  useEffect(() => {
+    if (!lightboxPlate && !selectedProject) return undefined;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (lightboxPlate) {
+          setLightboxPlate(null);
+        } else {
+          setSelectedProject(null);
+        }
+      } else if (lightboxPlate && lightboxPlate.urls.length > 1) {
+        if (e.key === 'ArrowRight') {
+          setLightboxPlate((prev) =>
+            prev ? { ...prev, index: (prev.index + 1) % prev.urls.length } : null
+          );
+        } else if (e.key === 'ArrowLeft') {
+          setLightboxPlate((prev) =>
+            prev
+              ? { ...prev, index: (prev.index - 1 + prev.urls.length) % prev.urls.length }
+              : null
+          );
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [lightboxPlate, selectedProject]);
 
   const planetById = useMemo(() => {
     const map: Record<string, Planet> = {};
@@ -602,6 +648,11 @@ export function HomePage() {
                 const planet = planetById[project.planetId];
                 const { dimensions: coverDims } = parseCoverImageSpec(project.coverImageUrl);
                 const coverFrameStyle = getCoverFrameStyle(coverDims);
+                const gallery = parseProjectGallery(project.galleryUrls);
+                const galleryGridClass =
+                  gallery.columns === 1
+                    ? 'grid-cols-1 gap-6'
+                    : 'grid-cols-1 md:grid-cols-2 gap-6';
 
                 return (
                   <article
@@ -614,8 +665,14 @@ export function HomePage() {
                         isReversed ? 'lg:order-2' : ''
                       }`}
                       style={coverFrameStyle}
-                      onMouseEnter={() => warmDriveVideoAssets(project.videoUrl)}
-                      onFocus={() => warmDriveVideoAssets(project.videoUrl)}
+                      onMouseEnter={() => {
+                        warmDriveVideoAssets(project.videoUrl);
+                        warmDriveImageAssets(gallery.urls);
+                      }}
+                      onFocus={() => {
+                        warmDriveVideoAssets(project.videoUrl);
+                        warmDriveImageAssets(gallery.urls);
+                      }}
                       onClick={() => setSelectedProject(project)}
                     >
                       <div className="w-full h-full overflow-hidden">
@@ -636,7 +693,19 @@ export function HomePage() {
                         {project.videoUrl ? (
                           <>
                             <Play className="w-3 h-3" />
-                            <span>View Film & Plates</span>
+                            <span>
+                              {gallery.urls.length > 0
+                                ? `View Film & Gallery (${gallery.urls.length})`
+                                : 'View Film & Plates'}
+                            </span>
+                          </>
+                        ) : gallery.urls.length > 0 ? (
+                          <>
+                            <Expand className="w-3 h-3" />
+                            <span>
+                              View Gallery ({gallery.urls.length}{' '}
+                              {gallery.urls.length === 1 ? 'Plate' : 'Plates'})
+                            </span>
                           </>
                         ) : (
                           <>
@@ -682,7 +751,10 @@ export function HomePage() {
                       <div className="pt-3 flex flex-wrap items-center gap-6 text-xs font-mono uppercase tracking-[0.18em]">
                         <button
                           type="button"
-                          onMouseEnter={() => warmDriveVideoAssets(project.videoUrl)}
+                          onMouseEnter={() => {
+                            warmDriveVideoAssets(project.videoUrl);
+                            warmDriveImageAssets(gallery.urls);
+                          }}
                           onClick={() => setSelectedProject(project)}
                           className="text-white hover:text-zinc-300 border-b border-white/50 hover:border-white pb-0.5 transition-colors"
                         >
@@ -690,6 +762,47 @@ export function HomePage() {
                         </button>
                       </div>
                     </div>
+
+                    {/* Ordered Project Gallery (1 or 2 columns desktop, always 1 column mobile) */}
+                    {gallery.urls.length > 0 && (
+                      <div className="lg:col-span-12 lg:order-3 pt-6 border-t border-white/10 space-y-4">
+                        <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.2em] text-zinc-500">
+                          <span>
+                            Selected Plates · {String(gallery.urls.length).padStart(2, '0')}
+                          </span>
+                          <span className="hidden md:inline">
+                            {gallery.columns === 1 ? 'Single Column' : 'Two-Column Grid'}
+                          </span>
+                        </div>
+                        <div className={`grid ${galleryGridClass}`}>
+                          {gallery.urls.map((imgUrl, plateIdx) => (
+                            <button
+                              key={`${project.id}-plate-${plateIdx}`}
+                              type="button"
+                              onClick={() =>
+                                setLightboxPlate({
+                                  urls: gallery.urls,
+                                  index: plateIdx,
+                                  title: project.title,
+                                })
+                              }
+                              className="group relative aspect-[16/10] w-full overflow-hidden bg-black border border-white/10 text-left focus:outline-none focus:border-white/50"
+                            >
+                              <SafeImage
+                                src={imgUrl}
+                                alt={`${project.title} — Plate ${plateIdx + 1}`}
+                                fallbackLabel={`Plate ${plateIdx + 1}`}
+                                priority={idx === 0 && plateIdx < 2}
+                                className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-700"
+                              />
+                              <span className="pointer-events-none absolute bottom-3 left-3 px-2 py-0.5 bg-black/75 border border-white/15 text-[10px] font-mono text-zinc-200 tabular-nums">
+                                {String(plateIdx + 1).padStart(2, '0')}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </article>
                 );
               })}
@@ -908,6 +1021,128 @@ export function HomePage() {
                 )}
               </div>
             </div>
+
+            {(() => {
+              const modalGallery = parseProjectGallery(selectedProject.galleryUrls);
+              if (modalGallery.urls.length === 0) return null;
+              return (
+                <div className="border-t border-white/15 pt-8 space-y-5">
+                  <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-[0.2em] text-zinc-400">
+                    <span>Project Plates ({modalGallery.urls.length})</span>
+                    <span className="hidden md:inline text-zinc-500">
+                      {modalGallery.columns === 1 ? 'Single Column' : 'Two Columns'}
+                    </span>
+                  </div>
+                  <div
+                    className={`grid ${
+                      modalGallery.columns === 1
+                        ? 'grid-cols-1 gap-6'
+                        : 'grid-cols-1 md:grid-cols-2 gap-6'
+                    }`}
+                  >
+                    {modalGallery.urls.map((imgUrl, plateIdx) => (
+                      <button
+                        key={`modal-plate-${plateIdx}`}
+                        type="button"
+                        onClick={() =>
+                          setLightboxPlate({
+                            urls: modalGallery.urls,
+                            index: plateIdx,
+                            title: selectedProject.title,
+                          })
+                        }
+                        className="group relative aspect-[16/10] w-full overflow-hidden bg-black border border-white/15 text-left"
+                      >
+                        <SafeImage
+                          src={imgUrl}
+                          alt={`${selectedProject.title} — Plate ${plateIdx + 1}`}
+                          fallbackLabel={`Plate ${plateIdx + 1}`}
+                          priority={plateIdx < 2}
+                          className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
+                        />
+                        <span className="pointer-events-none absolute bottom-3 left-3 px-2 py-0.5 bg-black/80 border border-white/15 text-[10px] font-mono text-zinc-200 tabular-nums">
+                          {String(plateIdx + 1).padStart(2, '0')}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        </div>
+      )}
+
+      {/* Full-Screen Single Plate Lightbox */}
+      {lightboxPlate && (
+        <div
+          className="fixed inset-0 z-[70] bg-black/95 flex flex-col items-center justify-center p-4 sm:p-8"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${lightboxPlate.title} — Plate ${lightboxPlate.index + 1}`}
+        >
+          <div className="w-full max-w-6xl flex items-center justify-between gap-4 pb-4">
+            <p className="text-xs font-mono uppercase tracking-[0.2em] text-zinc-300 truncate">
+              {lightboxPlate.title} · {String(lightboxPlate.index + 1).padStart(2, '0')} /{' '}
+              {String(lightboxPlate.urls.length).padStart(2, '0')}
+            </p>
+            <button
+              type="button"
+              onClick={() => setLightboxPlate(null)}
+              aria-label="Close plate view"
+              className="p-2 text-zinc-400 hover:text-white transition-colors"
+            >
+              <X className="w-6 h-6" />
+            </button>
+          </div>
+
+          <div className="relative w-full max-w-6xl flex-1 flex items-center justify-center min-h-0">
+            <SafeImage
+              src={lightboxPlate.urls[lightboxPlate.index]}
+              alt={`${lightboxPlate.title} — Plate ${lightboxPlate.index + 1}`}
+              priority
+              className="max-h-[82vh] max-w-full w-auto h-auto object-contain"
+            />
+
+            {lightboxPlate.urls.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightboxPlate((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            index:
+                              (prev.index - 1 + prev.urls.length) % prev.urls.length,
+                          }
+                        : null
+                    )
+                  }
+                  aria-label="Previous plate"
+                  className="absolute left-2 sm:left-4 p-3 rounded-full bg-black/75 border border-white/20 text-white hover:bg-black"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightboxPlate((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            index: (prev.index + 1) % prev.urls.length,
+                          }
+                        : null
+                    )
+                  }
+                  aria-label="Next plate"
+                  className="absolute right-2 sm:right-4 p-3 rounded-full bg-black/75 border border-white/20 text-white hover:bg-black"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}
