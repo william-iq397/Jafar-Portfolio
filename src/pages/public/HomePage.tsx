@@ -657,149 +657,180 @@ export function HomePage() {
                 return (
                   <article
                     key={project.id}
-                    className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center border-t border-white/15 pt-14"
+                    className="border-t border-white/15 pt-14 space-y-8"
                   >
-                    {/* Widescreen Monochrome Editorial Plate */}
-                    <div
-                      className={`lg:col-span-7 group relative overflow-hidden bg-black cursor-pointer mx-auto ${
-                        isReversed ? 'lg:order-2' : ''
-                      }`}
-                      style={coverFrameStyle}
-                      onMouseEnter={() => {
-                        warmDriveVideoAssets(project.videoUrl);
-                        warmDriveImageAssets(gallery.urls);
-                      }}
-                      onFocus={() => {
-                        warmDriveVideoAssets(project.videoUrl);
-                        warmDriveImageAssets(gallery.urls);
-                      }}
-                      onClick={() => setSelectedProject(project)}
-                    >
-                      <div className="w-full h-full overflow-hidden">
-                        <SafeImage
-                          src={project.coverImageUrl}
-                          alt={project.title}
-                          fallbackLabel={project.title}
-                          priority={idx < 2}
-                          imgStyle={{
-                            objectFit: coverDims.fit,
-                            objectPosition: `${coverDims.posX}% ${coverDims.posY}%`,
-                          }}
-                          className="w-full h-full grayscale contrast-[1.08] group-hover:scale-[1.025] transition-transform duration-700"
-                        />
-                      </div>
-                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent opacity-65 group-hover:opacity-40 transition-opacity" />
-                      <span className="pointer-events-none absolute bottom-4 right-4 inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.2em] text-white opacity-0 group-hover:opacity-100 transition-opacity">
-                        {project.videoUrl ? (
-                          <>
-                            <Play className="w-3 h-3" />
+                    {gallery.urls.length > 0 ? (
+                      <>
+                        {/* Monograph Header + Selected Plates Grid (shown once) */}
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-end">
+                          <div className="lg:col-span-7 space-y-4">
+                            <div className="flex items-center gap-3 text-[11px] font-mono uppercase tracking-[0.2em] text-zinc-500">
+                              <span className="tabular-nums">{String(idx + 1).padStart(2, '0')}</span>
+                              <span aria-hidden="true">·</span>
+                              <span>{project.category || 'Commission'}</span>
+                              {planet && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="text-zinc-200">{planet.jobTitle}</span>
+                                </>
+                              )}
+                            </div>
+
+                            <h3 className="font-display text-3xl sm:text-4xl lg:text-5xl font-normal text-white leading-[1.08]">
+                              {project.title}
+                            </h3>
+                          </div>
+
+                          <div className="lg:col-span-5 space-y-4">
+                            <p className="text-sm sm:text-base text-zinc-300 leading-relaxed">
+                              {project.shortDescription}
+                            </p>
+
+                            {project.technologies.length > 0 && (
+                              <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-zinc-500">
+                                {project.technologies.join('  /  ')}
+                              </p>
+                            )}
+
+                            <div className="pt-1 flex flex-wrap items-center gap-6 text-xs font-mono uppercase tracking-[0.18em]">
+                              <button
+                                type="button"
+                                onMouseEnter={() => {
+                                  warmDriveVideoAssets(project.videoUrl);
+                                  warmDriveImageAssets(gallery.urls);
+                                }}
+                                onClick={() => setSelectedProject(project)}
+                                className="inline-flex items-center gap-2 text-white hover:text-zinc-300 border-b border-white/50 hover:border-white pb-0.5 transition-colors"
+                              >
+                                {project.videoUrl && <Play className="w-3 h-3" />}
+                                <span>{project.videoUrl ? 'Watch Film & Monograph' : 'Read Monograph'}</span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="space-y-4">
+                          <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.2em] text-zinc-500">
                             <span>
-                              {gallery.urls.length > 0
-                                ? `View Film & Gallery (${gallery.urls.length})`
-                                : 'View Film & Plates'}
+                              Selected Plates · {String(gallery.urls.length).padStart(2, '0')}
                             </span>
-                          </>
-                        ) : gallery.urls.length > 0 ? (
-                          <>
-                            <Expand className="w-3 h-3" />
-                            <span>
-                              View Gallery ({gallery.urls.length}{' '}
-                              {gallery.urls.length === 1 ? 'Plate' : 'Plates'})
+                            <span className="hidden md:inline">
+                              {gallery.columns === 1 ? 'Single Column' : 'Two-Column Grid'}
                             </span>
-                          </>
-                        ) : (
-                          <>
-                            <Expand className="w-3 h-3" />
-                            <span>Inspect Plates</span>
-                          </>
-                        )}
-                      </span>
-                    </div>
-
-                    {/* Monograph Details */}
-                    <div
-                      className={`lg:col-span-5 space-y-5 ${
-                        isReversed ? 'lg:order-1' : ''
-                      }`}
-                    >
-                      <div className="flex items-center gap-3 text-[11px] font-mono uppercase tracking-[0.2em] text-zinc-500">
-                        <span className="tabular-nums">{String(idx + 1).padStart(2, '0')}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{project.category || 'Commission'}</span>
-                        {planet && (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            <span className="text-zinc-200">{planet.jobTitle}</span>
-                          </>
-                        )}
-                      </div>
-
-                      <h3 className="font-display text-3xl sm:text-4xl lg:text-5xl font-normal text-white leading-[1.08]">
-                        {project.title}
-                      </h3>
-
-                      <p className="text-sm sm:text-base text-zinc-300 leading-relaxed">
-                        {project.shortDescription}
-                      </p>
-
-                      {project.technologies.length > 0 && (
-                        <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-zinc-500 pt-1">
-                          {project.technologies.join('  /  ')}
-                        </p>
-                      )}
-
-                      <div className="pt-3 flex flex-wrap items-center gap-6 text-xs font-mono uppercase tracking-[0.18em]">
-                        <button
-                          type="button"
-                          onMouseEnter={() => {
-                            warmDriveVideoAssets(project.videoUrl);
-                            warmDriveImageAssets(gallery.urls);
-                          }}
+                          </div>
+                          <div className={`grid ${galleryGridClass}`}>
+                            {gallery.urls.map((imgUrl, plateIdx) => (
+                              <button
+                                key={`${project.id}-plate-${plateIdx}`}
+                                type="button"
+                                onMouseEnter={() => warmDriveImageAssets(gallery.urls)}
+                                onClick={() =>
+                                  setLightboxPlate({
+                                    urls: gallery.urls,
+                                    index: plateIdx,
+                                    title: project.title,
+                                  })
+                                }
+                                className="group relative aspect-[16/10] w-full overflow-hidden bg-black border border-white/10 text-left focus:outline-none focus:border-white/50"
+                              >
+                                <SafeImage
+                                  src={imgUrl}
+                                  alt={`${project.title} — Plate ${plateIdx + 1}`}
+                                  fallbackLabel={`Plate ${plateIdx + 1}`}
+                                  priority={idx === 0 && plateIdx < 2}
+                                  className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-700"
+                                />
+                                <span className="pointer-events-none absolute bottom-3 left-3 px-2 py-0.5 bg-black/75 border border-white/15 text-[10px] font-mono text-zinc-200 tabular-nums">
+                                  {String(plateIdx + 1).padStart(2, '0')}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
+                        {/* Widescreen Monochrome Editorial Plate (when project has no multi-image gallery) */}
+                        <div
+                          className={`lg:col-span-7 group relative overflow-hidden bg-black cursor-pointer mx-auto ${
+                            isReversed ? 'lg:order-2' : ''
+                          }`}
+                          style={coverFrameStyle}
+                          onMouseEnter={() => warmDriveVideoAssets(project.videoUrl)}
+                          onFocus={() => warmDriveVideoAssets(project.videoUrl)}
                           onClick={() => setSelectedProject(project)}
-                          className="text-white hover:text-zinc-300 border-b border-white/50 hover:border-white pb-0.5 transition-colors"
                         >
-                          Read Monograph
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Ordered Project Gallery (1 or 2 columns desktop, always 1 column mobile) */}
-                    {gallery.urls.length > 0 && (
-                      <div className="lg:col-span-12 lg:order-3 pt-6 border-t border-white/10 space-y-4">
-                        <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.2em] text-zinc-500">
-                          <span>
-                            Selected Plates · {String(gallery.urls.length).padStart(2, '0')}
-                          </span>
-                          <span className="hidden md:inline">
-                            {gallery.columns === 1 ? 'Single Column' : 'Two-Column Grid'}
+                          <div className="w-full h-full overflow-hidden">
+                            <SafeImage
+                              src={project.coverImageUrl}
+                              alt={project.title}
+                              fallbackLabel={project.title}
+                              priority={idx < 2}
+                              imgStyle={{
+                                objectFit: coverDims.fit,
+                                objectPosition: `${coverDims.posX}% ${coverDims.posY}%`,
+                              }}
+                              className="w-full h-full grayscale contrast-[1.08] group-hover:scale-[1.025] transition-transform duration-700"
+                            />
+                          </div>
+                          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent opacity-65 group-hover:opacity-40 transition-opacity" />
+                          <span className="pointer-events-none absolute bottom-4 right-4 inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.2em] text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                            {project.videoUrl ? (
+                              <>
+                                <Play className="w-3 h-3" />
+                                <span>View Film & Plates</span>
+                              </>
+                            ) : (
+                              <>
+                                <Expand className="w-3 h-3" />
+                                <span>Inspect Plates</span>
+                              </>
+                            )}
                           </span>
                         </div>
-                        <div className={`grid ${galleryGridClass}`}>
-                          {gallery.urls.map((imgUrl, plateIdx) => (
+
+                        {/* Monograph Details */}
+                        <div
+                          className={`lg:col-span-5 space-y-5 ${
+                            isReversed ? 'lg:order-1' : ''
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 text-[11px] font-mono uppercase tracking-[0.2em] text-zinc-500">
+                            <span className="tabular-nums">{String(idx + 1).padStart(2, '0')}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{project.category || 'Commission'}</span>
+                            {planet && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="text-zinc-200">{planet.jobTitle}</span>
+                              </>
+                            )}
+                          </div>
+
+                          <h3 className="font-display text-3xl sm:text-4xl lg:text-5xl font-normal text-white leading-[1.08]">
+                            {project.title}
+                          </h3>
+
+                          <p className="text-sm sm:text-base text-zinc-300 leading-relaxed">
+                            {project.shortDescription}
+                          </p>
+
+                          {project.technologies.length > 0 && (
+                            <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-zinc-500 pt-1">
+                              {project.technologies.join('  /  ')}
+                            </p>
+                          )}
+
+                          <div className="pt-3 flex flex-wrap items-center gap-6 text-xs font-mono uppercase tracking-[0.18em]">
                             <button
-                              key={`${project.id}-plate-${plateIdx}`}
                               type="button"
-                              onClick={() =>
-                                setLightboxPlate({
-                                  urls: gallery.urls,
-                                  index: plateIdx,
-                                  title: project.title,
-                                })
-                              }
-                              className="group relative aspect-[16/10] w-full overflow-hidden bg-black border border-white/10 text-left focus:outline-none focus:border-white/50"
+                              onMouseEnter={() => warmDriveVideoAssets(project.videoUrl)}
+                              onClick={() => setSelectedProject(project)}
+                              className="text-white hover:text-zinc-300 border-b border-white/50 hover:border-white pb-0.5 transition-colors"
                             >
-                              <SafeImage
-                                src={imgUrl}
-                                alt={`${project.title} — Plate ${plateIdx + 1}`}
-                                fallbackLabel={`Plate ${plateIdx + 1}`}
-                                priority={idx === 0 && plateIdx < 2}
-                                className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-700"
-                              />
-                              <span className="pointer-events-none absolute bottom-3 left-3 px-2 py-0.5 bg-black/75 border border-white/15 text-[10px] font-mono text-zinc-200 tabular-nums">
-                                {String(plateIdx + 1).padStart(2, '0')}
-                              </span>
+                              Read Monograph
                             </button>
-                          ))}
+                          </div>
                         </div>
                       </div>
                     )}
@@ -982,7 +1013,7 @@ export function HomePage() {
                 title={selectedProject.title}
                 className="w-full"
               />
-            ) : (() => {
+            ) : parseProjectGallery(selectedProject.galleryUrls).urls.length === 0 ? (() => {
               const { dimensions: modalDims } = parseCoverImageSpec(selectedProject.coverImageUrl);
               return (
                 <div
@@ -1002,7 +1033,7 @@ export function HomePage() {
                   />
                 </div>
               );
-            })()}
+            })() : null}
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-8 border-t border-white/15 pt-8">
               <div className="md:col-span-8 text-base sm:text-lg text-zinc-300 leading-relaxed whitespace-pre-line font-light">
