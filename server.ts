@@ -5,6 +5,7 @@ import path from 'node:path';
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import { createServer as createViteServer } from 'vite';
+import { handleContactRequest } from './src/server/contactService';
 
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
@@ -280,6 +281,19 @@ function sanitizeBaseFilename(rawNameHeader: string | undefined, fallback: strin
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
+
+  app.post('/api/contact', express.json({ limit: '32kb' }), async (req: Request, res: Response) => {
+    const forwardedFor = req.headers['x-forwarded-for'];
+    const clientIp =
+      typeof forwardedFor === 'string'
+        ? forwardedFor.split(',')[0].trim()
+        : Array.isArray(forwardedFor)
+          ? forwardedFor[0] || ''
+          : req.ip || req.socket.remoteAddress || 'unknown';
+
+    const result = await handleContactRequest(req.body, clientIp);
+    res.status(result.status).json(result.body);
+  });
 
   // Upload images and CV PDF files directly into public/uploads/
   app.post(

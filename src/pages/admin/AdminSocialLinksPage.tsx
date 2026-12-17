@@ -3,7 +3,7 @@ import { Pencil, Plus, Trash2, X } from 'lucide-react';
 import { usePageMetadata } from '../../context/PortfolioContext';
 import { deletePortfolioDocument, saveSocialLink } from '../../services/firestoreService';
 import type { SocialLink } from '../../types/portfolio';
-import { isSafeMediaOrWebUrl } from '../../utils/validation';
+import { isSafeMediaOrWebUrl, normalizeSocialLinkUrl } from '../../utils/validation';
 import { useAdminData } from './AdminDataContext';
 
 const EMPTY_LINK: Omit<SocialLink, 'id'> = {
@@ -37,17 +37,18 @@ export function AdminSocialLinksPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.platform.trim() || !form.label.trim() || !form.url.trim()) {
+    const normalizedUrl = normalizeSocialLinkUrl(form.url, form.platform);
+    if (!form.platform.trim() || !form.label.trim() || !normalizedUrl) {
       showToast('اسم المنصة والنص الظاهر والرابط حقول مطلوبة.', 'error');
       return;
     }
-    if (!isSafeMediaOrWebUrl(form.url, true)) {
-      showToast('يجب أن يبدأ الرابط بـ https:// أو http:// أو mailto:.', 'error');
+    if (!isSafeMediaOrWebUrl(normalizedUrl, true)) {
+      showToast('أدخل رابطاً يبدأ بـ https:// أو بريداً إلكترونياً أو رقم هاتف.', 'error');
       return;
     }
     setSaving(true);
     try {
-      await saveSocialLink(form, editingId || undefined);
+      await saveSocialLink({ ...form, url: normalizedUrl }, editingId || undefined);
       await refreshAdminData();
       setDrawerOpen(false);
       showToast(editingId ? 'تم تحديث رابط التواصل.' : 'تمت إضافة رابط التواصل.');
@@ -76,7 +77,7 @@ export function AdminSocialLinksPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-white">روابط التواصل</h1>
-          <p className="text-sm text-zinc-400 mt-1">إدارة حسابات LinkedIn وInstagram وVimeo والبريد الإلكتروني.</p>
+          <p className="text-sm text-zinc-400 mt-1">إدارة حسابات WhatsApp والهاتف وInstagram وVimeo والبريد الإلكتروني.</p>
         </div>
         <button
           type="button"
@@ -131,17 +132,70 @@ export function AdminSocialLinksPage() {
               <button type="button" onClick={() => setDrawerOpen(false)} className="p-2 text-zinc-400 hover:text-white"><X className="w-4 h-4" /></button>
             </div>
             <form onSubmit={handleSave} className="space-y-4">
+              {!editingId && (
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        platform: 'WhatsApp',
+                        label: 'WhatsApp',
+                        url: 'https://wa.me/9647733892260',
+                      }))
+                    }
+                    className="px-2.5 py-1 rounded-lg border border-zinc-700 text-[11px] text-zinc-300 hover:text-white hover:border-zinc-500"
+                  >
+                    + WhatsApp
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        platform: 'Phone',
+                        label: '+964 773 389 2260',
+                        url: 'tel:+9647733892260',
+                      }))
+                    }
+                    className="px-2.5 py-1 rounded-lg border border-zinc-700 text-[11px] text-zinc-300 hover:text-white hover:border-zinc-500"
+                  >
+                    + Phone
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const defaultEmail =
+                        bundle.settings.email && bundle.settings.email !== 'studio@example.com'
+                          ? bundle.settings.email
+                          : '';
+                      setForm((prev) => ({
+                        ...prev,
+                        platform: 'Email',
+                        label: 'Email',
+                        url: defaultEmail ? `mailto:${defaultEmail}` : '',
+                      }));
+                    }}
+                    className="px-2.5 py-1 rounded-lg border border-zinc-700 text-[11px] text-zinc-300 hover:text-white hover:border-zinc-500"
+                  >
+                    + Email
+                  </button>
+                </div>
+              )}
               <div>
                 <label className="block text-xs text-zinc-400 mb-1.5">المنصة *</label>
-                <input type="text" required value={form.platform} onChange={(e) => setForm({ ...form, platform: e.target.value })} placeholder="Instagram, Vimeo, LinkedIn, Email" className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white" />
+                <input type="text" required value={form.platform} onChange={(e) => setForm({ ...form, platform: e.target.value })} placeholder="WhatsApp, Phone, Email, Instagram" className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white" />
               </div>
               <div>
                 <label className="block text-xs text-zinc-400 mb-1.5">النص الظاهر في الموقع *</label>
                 <input type="text" required value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white" />
               </div>
               <div>
-                <label className="block text-xs text-zinc-400 mb-1.5">الرابط (URL) *</label>
-                <input type="text" dir="ltr" required value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://instagram.com/username أو mailto:..." className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left" />
+                <label className="block text-xs text-zinc-400 mb-1.5">الرابط / البريد / الرقم *</label>
+                <input type="text" dir="ltr" required value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="name@gmail.com أو +9647733892260 أو https://..." className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-[#07080c] text-sm text-white text-left" />
+                <p className="text-[11px] text-zinc-500 mt-1">
+                  يمكنك كتابة البريد الإلكتروني أو رقم الهاتف مباشرة وسيتم تحويله تلقائياً.
+                </p>
               </div>
               <div>
                 <label className="block text-xs text-zinc-400 mb-1.5">الترتيب</label>

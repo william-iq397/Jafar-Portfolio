@@ -58,11 +58,100 @@ export function isValidHexColor(color: string): boolean {
   return HEX_COLOR_REGEX.test(color.trim());
 }
 
+export const DEFAULT_CONTACT_PHONE_RAW = '9647733892260';
+export const DEFAULT_CONTACT_PHONE_DISPLAY = '+964 773 389 2260';
+export const DEFAULT_CONTACT_PHONE_HREF = 'tel:+9647733892260';
+export const DEFAULT_CONTACT_WHATSAPP_HREF = 'https://wa.me/9647733892260';
+
+export function resolveDirectContacts(
+  socialLinks: ReadonlyArray<{ platform: string; label: string; url: string }>,
+  settingsEmail?: string
+): {
+  emailAddress: string;
+  emailHref: string;
+  phoneDisplay: string;
+  phoneHref: string;
+  whatsappHref: string;
+  whatsappDigits: string;
+} {
+  const phoneLink = socialLinks.find((l) => l.url.trim().toLowerCase().startsWith('tel:'));
+  const waLink = socialLinks.find((l) => {
+    const u = l.url.trim().toLowerCase();
+    return u.includes('wa.me/') || u.includes('whatsapp.com') || l.platform.trim().toLowerCase().includes('whatsapp');
+  });
+  const emailLink = socialLinks.find((l) => l.url.trim().toLowerCase().startsWith('mailto:'));
+
+  const cleanSettingsEmail = (settingsEmail || '').trim();
+  const safeEmailLink = emailLink ? sanitizeHref(emailLink.url, true) : null;
+  const linkEmailAddress =
+    safeEmailLink && safeEmailLink.toLowerCase().startsWith('mailto:')
+      ? safeEmailLink.slice('mailto:'.length).split('?')[0].trim()
+      : '';
+
+  const emailAddress =
+    cleanSettingsEmail && cleanSettingsEmail.toLowerCase() !== 'studio@example.com'
+      ? cleanSettingsEmail
+      : linkEmailAddress || cleanSettingsEmail || 'hsenmhmd1022@gmail.com';
+  const emailHref = `mailto:${emailAddress}`;
+
+  const safePhone = phoneLink ? sanitizeHref(phoneLink.url, true) : null;
+  const phoneHref = safePhone && safePhone.toLowerCase().startsWith('tel:')
+    ? safePhone
+    : DEFAULT_CONTACT_PHONE_HREF;
+  const phoneDisplay =
+    phoneLink && phoneLink.label.trim() && safePhone
+      ? phoneLink.label.trim()
+      : DEFAULT_CONTACT_PHONE_DISPLAY;
+
+  const safeWa = waLink ? sanitizeHref(waLink.url, false) : null;
+  const whatsappHref = safeWa || DEFAULT_CONTACT_WHATSAPP_HREF;
+  const waDigitsMatch = whatsappHref.match(/wa\.me\/(\d{6,18})/i);
+  const whatsappDigits = waDigitsMatch?.[1] || DEFAULT_CONTACT_PHONE_RAW;
+
+  return { emailAddress, emailHref, phoneDisplay, phoneHref, whatsappHref, whatsappDigits };
+}
+
+/**
+ * Normalizes direct emails or phone numbers pasted into social link forms into
+ * safe mailto:, tel:, or wa.me: URLs before validation.
+ */
+export function normalizeSocialLinkUrl(raw: string, platform = ''): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+
+  const lower = trimmed.toLowerCase();
+  if (
+    lower.startsWith('http://') ||
+    lower.startsWith('https://') ||
+    lower.startsWith('mailto:') ||
+    lower.startsWith('tel:') ||
+    trimmed.startsWith('/')
+  ) {
+    return trimmed;
+  }
+
+  // Raw email address e.g. client@gmail.com
+  if (/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(trimmed)) {
+    return `mailto:${trimmed}`;
+  }
+
+  // Raw phone number e.g. +964 773 389 2260 or 9647733892260
+  if (/^\+?[0-9][0-9\s\-().]{4,24}$/.test(trimmed)) {
+    const digitsOnly = trimmed.replace(/\D+/g, '');
+    if (platform.trim().toLowerCase().includes('whatsapp')) {
+      return `https://wa.me/${digitsOnly}`;
+    }
+    return `tel:${trimmed.startsWith('+') ? `+${digitsOnly}` : digitsOnly}`;
+  }
+
+  return trimmed;
+}
+
 /**
  * Validates external URLs and local static paths while strictly blocking
  * dangerous schemes (javascript:, data:, vbscript:, file:).
  */
-export function isSafeMediaOrWebUrl(raw: string, allowMailto = false): boolean {
+export function isSafeMediaOrWebUrl(raw: string, allowContactSchemes = false): boolean {
   const trimmed = raw.trim();
   if (!trimmed) return true; // empty optional field is allowed
   if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
@@ -73,17 +162,27 @@ export function isSafeMediaOrWebUrl(raw: string, allowMailto = false): boolean {
   }
   try {
     const parsed = new URL(trimmed);
-    const allowedProtocols = allowMailto ? ['http:', 'https:', 'mailto:'] : ['http:', 'https:'];
-    return allowedProtocols.includes(parsed.protocol);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return true;
+    }
+    if (allowContactSchemes && parsed.protocol === 'mailto:') {
+      const addrPart = trimmed.slice('mailto:'.length).split('?')[0].trim();
+      return /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(addrPart);
+    }
+    if (allowContactSchemes && parsed.protocol === 'tel:') {
+      const digitsPart = trimmed.slice('tel:'.length).trim();
+      return /^\+?[0-9][0-9\s\-().]{4,24}$/.test(digitsPart);
+    }
+    return false;
   } catch {
     return false;
   }
 }
 
-export function sanitizeHref(raw: string, allowMailto = false): string | null {
+export function sanitizeHref(raw: string, allowContactSchemes = false): string | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
-  return isSafeMediaOrWebUrl(trimmed, allowMailto) ? trimmed : null;
+  return isSafeMediaOrWebUrl(trimmed, allowContactSchemes) ? trimmed : null;
 }
 
 export function getCvDownloadHref(rawResumeUrl: string): string | null {

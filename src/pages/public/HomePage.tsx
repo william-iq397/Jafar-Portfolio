@@ -8,6 +8,8 @@ import {
   Copy,
   Download,
   Expand,
+  MessageCircle,
+  Phone,
   Play,
   Send,
   X,
@@ -28,7 +30,15 @@ import {
 import type { Planet, Project } from '../../types/portfolio';
 import { getCoverFrameStyle, parseCoverImageSpec } from '../../utils/coverImageSpec';
 import { parseProjectGallery } from '../../utils/gallerySpec';
-import { sanitizeHref } from '../../utils/validation';
+import { resolveDirectContacts, sanitizeHref } from '../../utils/validation';
+
+interface ContactFallbackSnapshot {
+  targetEmail: string;
+  mailtoHref: string;
+  gmailHref: string;
+  whatsappHref: string;
+  textSummary: string;
+}
 
 export function HomePage() {
   const { bundle } = usePortfolio();
@@ -37,13 +47,41 @@ export function HomePage() {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [lightboxPlate, setLightboxPlate] = useState<{ urls: string[]; index: number; title: string } | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const [copiedPhone, setCopiedPhone] = useState(false);
 
   // Contact brief state (bottom section)
   const [senderName, setSenderName] = useState('');
   const [senderEmail, setSenderEmail] = useState('');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
+  const [sendingBrief, setSendingBrief] = useState(false);
+  const [briefStatus, setBriefStatus] = useState<'idle' | 'sent' | 'fallback' | 'error'>('idle');
   const [briefNotice, setBriefNotice] = useState<string | null>(null);
+  const [copiedBrief, setCopiedBrief] = useState(false);
+  const [fallbackSnapshot, setFallbackSnapshot] = useState<ContactFallbackSnapshot | null>(null);
+
+  const directContacts = useMemo(
+    () => resolveDirectContacts(bundle.socialLinks, bundle.settings.email),
+    [bundle.socialLinks, bundle.settings.email]
+  );
+
+  const hasPhoneLink = useMemo(
+    () => bundle.socialLinks.some((l) => l.url.trim().toLowerCase().startsWith('tel:')),
+    [bundle.socialLinks]
+  );
+
+  const hasWaLink = useMemo(
+    () =>
+      bundle.socialLinks.some((l) => {
+        const u = l.url.trim().toLowerCase();
+        return (
+          u.includes('wa.me/') ||
+          u.includes('whatsapp.com') ||
+          l.platform.trim().toLowerCase().includes('whatsapp')
+        );
+      }),
+    [bundle.socialLinks]
+  );
 
   usePageMetadata(
     bundle.settings.ownerName,
@@ -174,9 +212,8 @@ export function HomePage() {
   };
 
   const handleCopyEmail = async () => {
-    if (!bundle.settings.email) return;
     try {
-      await navigator.clipboard.writeText(bundle.settings.email);
+      await navigator.clipboard.writeText(directContacts.emailAddress);
       setCopiedEmail(true);
       window.setTimeout(() => setCopiedEmail(false), 2400);
     } catch {
@@ -184,17 +221,125 @@ export function HomePage() {
     }
   };
 
-  const handleContactSubmit = (e: React.FormEvent) => {
+  const handleCopyPhone = async () => {
+    try {
+      await navigator.clipboard.writeText(directContacts.phoneDisplay);
+      setCopiedPhone(true);
+      window.setTimeout(() => setCopiedPhone(false), 2400);
+    } catch {
+      setCopiedPhone(false);
+    }
+  };
+
+  const handleCopyBrief = async () => {
+    if (!fallbackSnapshot) return;
+    try {
+      await navigator.clipboard.writeText(
+        `To: ${fallbackSnapshot.targetEmail}\n${fallbackSnapshot.textSummary}`
+      );
+      setCopiedBrief(true);
+      window.setTimeout(() => setCopiedBrief(false), 2400);
+    } catch {
+      setCopiedBrief(false);
+    }
+  };
+
+  const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const targetEmail = bundle.settings.email || 'studio@example.com';
-    const mailSubject = encodeURIComponent(
-      subject.trim() || `Commission Inquiry — ${bundle.settings.ownerName}`
-    );
-    const mailBody = encodeURIComponent(
-      `From: ${senderName.trim()} (${senderEmail.trim()})\n\n${message.trim()}`
-    );
-    window.location.href = `mailto:${targetEmail}?subject=${mailSubject}&body=${mailBody}`;
-    setBriefNotice('Opening your mail client with the prepared brief.');
+    if (sendingBrief) return;
+
+    const cleanName = senderName.trim();
+    const cleanEmail = senderEmail.trim();
+    const cleanSubject = subject.trim();
+    const cleanMessage = message.trim();
+
+    if (cleanName.length < 2 || !cleanEmail || cleanMessage.length < 5) {
+      setBriefStatus('error');
+      setBriefNotice('Please complete your name, email address, and a brief note.');
+      return;
+    }
+
+    const configuredEmail = directContacts.emailAddress;
+    const finalSubject =
+      cleanSubject || `Commission Inquiry — ${bundle.settings.ownerName || 'Portfolio'}`;
+    const textSummary = `From: ${cleanName} (${cleanEmail})\nScope: ${
+      cleanSubject || 'General Inquiry'
+    }\n\n${cleanMessage}`;
+
+    const snapshot: ContactFallbackSnapshot = {
+      targetEmail: configuredEmail,
+      mailtoHref: `mailto:${configuredEmail}?subject=${encodeURIComponent(
+        finalSubject
+      )}&body=${encodeURIComponent(textSummary)}`,
+      gmailHref: `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+        configuredEmail
+      )}&su=${encodeURIComponent(finalSubject)}&body=${encodeURIComponent(textSummary)}`,
+      whatsappHref: `https://wa.me/${directContacts.whatsappDigits}?text=${encodeURIComponent(
+        `Hello ${bundle.settings.ownerName || ''},\n\n${textSummary}`
+      )}`,
+      textSummary,
+    };
+
+    setSendingBrief(true);
+    setBriefNotice(null);
+    setFallbackSnapshot(null);
+
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          senderName: cleanName,
+          senderEmail: cleanEmail,
+          subject: cleanSubject,
+          message: cleanMessage,
+        }),
+      });
+
+      let data: { ok?: boolean; configured?: boolean; error?: string; message?: string } = {};
+      try {
+        data = (await response.json()) as {
+          ok?: boolean;
+          configured?: boolean;
+          error?: string;
+          message?: string;
+        };
+      } catch {
+        data = {};
+      }
+
+      if (response.ok && data.ok) {
+        setBriefStatus('sent');
+        setBriefNotice(
+          `Brief transmitted directly to ${bundle.settings.ownerName || 'the studio'}.`
+        );
+        setSenderName('');
+        setSenderEmail('');
+        setSubject('');
+        setMessage('');
+        return;
+      }
+
+      if (response.status === 400 || response.status === 429) {
+        setBriefStatus('error');
+        setBriefNotice(data.error || 'Please check the form fields and try again.');
+        return;
+      }
+
+      setFallbackSnapshot(snapshot);
+      setBriefStatus('fallback');
+      setBriefNotice(
+        'Direct server email is not active yet—send your prepared brief in one click via Gmail, Mail App, WhatsApp, or Copy:'
+      );
+    } catch {
+      setFallbackSnapshot(snapshot);
+      setBriefStatus('fallback');
+      setBriefNotice(
+        'Could not reach the email server—send your prepared brief in one click via Gmail, Mail App, WhatsApp, or Copy:'
+      );
+    } finally {
+      setSendingBrief(false);
+    }
   };
 
   return (
@@ -249,22 +394,41 @@ export function HomePage() {
             <ArrowDown className="w-3.5 h-3.5" />
           </button>
 
-          <div className="pointer-events-auto flex items-center gap-5 order-3">
-            {bundle.socialLinks.slice(0, 4).map((link) => {
+          <div className="pointer-events-auto flex flex-wrap items-center justify-center sm:justify-end gap-x-5 gap-y-2 order-3">
+            {bundle.socialLinks.slice(0, 6).map((link) => {
               const safeUrl = sanitizeHref(link.url, true);
               if (!safeUrl) return null;
+              const isDirectProtocol = safeUrl.startsWith('mailto:') || safeUrl.startsWith('tel:');
               return (
                 <a
                   key={link.id}
                   href={safeUrl}
-                  target={safeUrl.startsWith('mailto:') ? undefined : '_blank'}
-                  rel={safeUrl.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
+                  target={isDirectProtocol ? undefined : '_blank'}
+                  rel={isDirectProtocol ? undefined : 'noopener noreferrer'}
                   className="text-zinc-400 hover:text-white transition-colors"
                 >
                   {link.label}
                 </a>
               );
             })}
+            {!hasWaLink && (
+              <a
+                href={directContacts.whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-zinc-400 hover:text-white transition-colors"
+              >
+                WhatsApp
+              </a>
+            )}
+            {!hasPhoneLink && (
+              <a
+                href={directContacts.phoneHref}
+                className="text-zinc-400 hover:text-white transition-colors"
+              >
+                {directContacts.phoneDisplay}
+              </a>
+            )}
           </div>
         </div>
       </section>
@@ -858,15 +1022,71 @@ export function HomePage() {
                 Initiate a commission or collaboration.
               </h2>
 
-              <div className="pt-4 space-y-4">
-                <a
-                  href={`mailto:${bundle.settings.email || 'studio@example.com'}`}
-                  className="block font-display italic text-3xl sm:text-4xl lg:text-5xl text-white hover:text-zinc-300 transition-colors break-all"
-                >
-                  {bundle.settings.email || 'studio@example.com'}
-                </a>
+              <div className="pt-4 space-y-6">
+                <div>
+                  <a
+                    href={directContacts.emailHref}
+                    className="block font-display italic text-3xl sm:text-4xl lg:text-5xl text-white hover:text-zinc-300 transition-colors break-all"
+                  >
+                    {directContacts.emailAddress}
+                  </a>
+                </div>
 
-                <div className="flex flex-wrap items-center gap-6">
+                {/* Direct Phone & WhatsApp Contact Lines */}
+                <div className="border-t border-white/15 pt-5 grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div className="space-y-1.5">
+                    <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-zinc-500">
+                      Phone / Direct Line
+                    </p>
+                    <a
+                      href={directContacts.phoneHref}
+                      className="inline-flex items-center gap-2 font-mono text-sm sm:text-base text-white hover:text-zinc-300 transition-colors tabular-nums"
+                    >
+                      <Phone className="w-3.5 h-3.5 text-zinc-400" />
+                      <span>{directContacts.phoneDisplay}</span>
+                    </a>
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyPhone()}
+                        className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.18em] text-zinc-400 hover:text-white transition-colors"
+                      >
+                        {copiedPhone ? (
+                          <>
+                            <Check className="w-3 h-3 text-white" />
+                            <span>Number Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3 h-3" />
+                            <span>Copy Number</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-zinc-500">
+                      WhatsApp Studio Desk
+                    </p>
+                    <a
+                      href={directContacts.whatsappHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 font-mono text-sm sm:text-base text-white hover:text-zinc-300 border-b border-white/40 hover:border-white pb-0.5 transition-colors"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5 text-zinc-300" />
+                      <span>Message on WhatsApp</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </a>
+                    <p className="text-[10px] font-mono text-zinc-500 tabular-nums">
+                      {directContacts.phoneDisplay}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-6 border-t border-white/15 pt-4">
                   <button
                     type="button"
                     onClick={() => void handleCopyEmail()}
@@ -880,7 +1100,7 @@ export function HomePage() {
                     ) : (
                       <>
                         <Copy className="w-3.5 h-3.5" />
-                        <span>Copy Address</span>
+                        <span>Copy Email</span>
                       </>
                     )}
                   </button>
@@ -901,7 +1121,7 @@ export function HomePage() {
             </div>
 
             {/* Unboxed Hairline Inquiry Form */}
-            <form onSubmit={handleContactSubmit} className="lg:col-span-6 space-y-7">
+            <form onSubmit={(e) => void handleContactSubmit(e)} className="lg:col-span-6 space-y-7">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div>
                   <label className="block text-[10px] font-mono uppercase tracking-[0.2em] text-zinc-500 mb-2">
@@ -958,16 +1178,76 @@ export function HomePage() {
                 />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-3 text-xs font-mono uppercase tracking-[0.22em] text-white hover:text-zinc-300 border-b border-white/60 hover:border-white pb-1.5 transition-colors"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>Transmit Brief</span>
-                </button>
-                {briefNotice && (
-                  <p className="text-xs font-mono text-zinc-300">{briefNotice}</p>
+              <div className="space-y-4 pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <button
+                    type="submit"
+                    disabled={sendingBrief}
+                    className="inline-flex items-center gap-3 text-xs font-mono uppercase tracking-[0.22em] text-white hover:text-zinc-300 border-b border-white/60 hover:border-white pb-1.5 transition-colors disabled:opacity-50"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>{sendingBrief ? 'Transmitting...' : 'Transmit Brief'}</span>
+                  </button>
+                  {briefNotice && (
+                    <p
+                      className={`text-xs font-mono ${
+                        briefStatus === 'error'
+                          ? 'text-rose-300'
+                          : briefStatus === 'sent'
+                            ? 'text-emerald-300'
+                            : 'text-zinc-300'
+                      }`}
+                    >
+                      {briefNotice}
+                    </p>
+                  )}
+                </div>
+
+                {briefStatus === 'fallback' && fallbackSnapshot && (
+                  <div className="border-t border-white/15 pt-4 flex flex-wrap items-center gap-x-6 gap-y-3 text-[11px] font-mono uppercase tracking-[0.18em]">
+                    <a
+                      href={fallbackSnapshot.gmailHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-white hover:text-zinc-300 border-b border-white/40 pb-0.5 transition-colors"
+                    >
+                      <span>Compose in Gmail</span>
+                      <ArrowUpRight className="w-3 h-3" />
+                    </a>
+                    <a
+                      href={fallbackSnapshot.mailtoHref}
+                      className="inline-flex items-center gap-1.5 text-zinc-300 hover:text-white border-b border-white/25 pb-0.5 transition-colors"
+                    >
+                      <span>Open Mail App</span>
+                    </a>
+                    <a
+                      href={fallbackSnapshot.whatsappHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-white hover:text-zinc-300 border-b border-white/40 pb-0.5 transition-colors"
+                    >
+                      <MessageCircle className="w-3 h-3" />
+                      <span>Send via WhatsApp</span>
+                      <ArrowUpRight className="w-3 h-3" />
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyBrief()}
+                      className="inline-flex items-center gap-1.5 text-zinc-400 hover:text-white transition-colors"
+                    >
+                      {copiedBrief ? (
+                        <>
+                          <Check className="w-3 h-3 text-white" />
+                          <span>Brief Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3" />
+                          <span>Copy Brief</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                 )}
               </div>
             </form>

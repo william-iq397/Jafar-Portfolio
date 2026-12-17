@@ -1,11 +1,20 @@
 import React from 'react';
 import { usePortfolio } from '../../context/PortfolioContext';
-import { sanitizeHref } from '../../utils/validation';
+import { resolveDirectContacts, sanitizeHref } from '../../utils/validation';
 import { CosmicLogo } from '../common/CosmicLogo';
 
 export function CosmicFooter() {
   const { bundle } = usePortfolio();
   const year = new Date().getFullYear();
+  const directContacts = resolveDirectContacts(bundle.socialLinks);
+
+  const hasPhoneLink = bundle.socialLinks.some((l) =>
+    l.url.trim().toLowerCase().startsWith('tel:')
+  );
+  const hasWaLink = bundle.socialLinks.some((l) => {
+    const u = l.url.trim().toLowerCase();
+    return u.includes('wa.me/') || u.includes('whatsapp.com') || l.platform.trim().toLowerCase().includes('whatsapp');
+  });
 
   return (
     <footer className="border-t border-white/15 text-zinc-500">
@@ -23,18 +32,37 @@ export function CosmicFooter() {
           {bundle.socialLinks.map((link) => {
             const safeUrl = sanitizeHref(link.url, true);
             if (!safeUrl) return null;
+            const isProtocolDirect = safeUrl.startsWith('mailto:') || safeUrl.startsWith('tel:');
             return (
               <a
                 key={link.id}
                 href={safeUrl}
-                target={safeUrl.startsWith('mailto:') ? undefined : '_blank'}
-                rel={safeUrl.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
+                target={isProtocolDirect ? undefined : '_blank'}
+                rel={isProtocolDirect ? undefined : 'noopener noreferrer'}
                 className="text-zinc-400 hover:text-white transition-colors"
               >
                 {link.label}
               </a>
             );
           })}
+          {!hasWaLink && (
+            <a
+              href={directContacts.whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-zinc-400 hover:text-white transition-colors"
+            >
+              WhatsApp
+            </a>
+          )}
+          {!hasPhoneLink && (
+            <a
+              href={directContacts.phoneHref}
+              className="text-zinc-400 hover:text-white transition-colors"
+            >
+              {directContacts.phoneDisplay}
+            </a>
+          )}
         </div>
       </div>
     </footer>

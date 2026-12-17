@@ -386,11 +386,25 @@ export const DEMO_SOCIAL_LINKS: SocialLink[] = [
     order: 3,
   },
   {
+    id: 'social-whatsapp',
+    platform: 'WhatsApp',
+    label: 'WhatsApp',
+    url: 'https://wa.me/9647733892260',
+    order: 4,
+  },
+  {
+    id: 'social-phone',
+    platform: 'Phone',
+    label: '+964 773 389 2260',
+    url: 'tel:+9647733892260',
+    order: 5,
+  },
+  {
     id: 'social-email',
     platform: 'Email',
     label: 'Email',
     url: 'mailto:studio@example.com',
-    order: 4,
+    order: 6,
   },
 ];
 
